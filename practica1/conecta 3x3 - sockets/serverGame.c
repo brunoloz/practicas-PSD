@@ -104,11 +104,28 @@ int main(int argc, char *argv[]){
 			exit(1);
 		}
     
-    
+		port = atoi(argv[1]);
 
+		socketfd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 
+		if(socketfd < 0){
+			showError("ERROR while opening shocket");
+		}
 
-	
+		memset(&serverAddress, 0, sizeof(serverAddress));
 
+		serverAddress.sin_family = AF_INET;
+		serverAddress.sin_port = htons(port);
+		serverAddress.sin_addr.s_addr = htonl(INADDR_ANY);
+
+		int addrLength = sizeof(serverAddress);
+
+		int ret = bind(socketfd, (struct sockaddr*) &serverAddress, addrLength);
+
+		if(ret < 0){
+			showError("ERROR while binding");
+		}
+
+		listen(socketfd, 10);
 			
 }
