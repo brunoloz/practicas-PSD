@@ -9,10 +9,10 @@
 void sendMessageToPlayer (int socketClient, char* message){
 	
 	int length = strlen(message);
-	int netLength = htonl(length); /convertimos en endianness de red (para ordenar por bytes mas significativos)
+	int netLength = htonl(length); //convertimos en endianness de red (para ordenar por bytes mas significativos)
 	
-	send(socketClient, &netLength, sizeof(netLength), 0); /enviamos longitud
-	send(socketClient, message, length, 0); /enviamos mensaje
+	send(socketClient, &netLength, sizeof(netLength), 0); //enviamos longitud
+	send(socketClient, message, length, 0); //enviamos mensaje
 	
 }
 
@@ -25,11 +25,11 @@ void receiveMessageFromPlayer (int socketClient, char* message){
 
 	int netLength = 0;
 	
-	recv(socketClient, &netLength, sizeof(netLength), MSG_WAITALL); /Recibimos cuantos bytes mide el mensaje
-	int length = ntohl(netLength); /convertimos en endianness de red (para ordenar por bytes mas significativos)
+	recv(socketClient, &netLength, sizeof(netLength), MSG_WAITALL); //Recibimos cuantos bytes mide el mensaje
+	int length = ntohl(netLength); //convertimos en endianness de red (para ordenar por bytes mas significativos)
 	
-	recv(socketClient, message, length, MSG_WAITALL); /Recibinmnos los length bytes del texto
-	message[length] = '\0'; /Terminador de cadena nulo
+	recv(socketClient, message, length, MSG_WAITALL); //Recibinmnos los length bytes del texto
+	message[length] = '\0'; //Terminador de cadena nulo
 
 }
 
@@ -53,7 +53,7 @@ void sendCodeToClient (int socketClient, unsigned int code){
  */
 void sendBoardToClient (int socketClient, tBoard board){
 
-	send(socketClient, &board, sizeof(tBoard), 0); /al ser un array la enviamos directamente por el socket
+	send(socketClient, &board, sizeof(tBoard), 0); //al ser un array la enviamos directamente por el socket
 	
 }
 
@@ -81,12 +81,12 @@ unsigned int receiveMoveFromPlayer (int socketClient){
  */
 int getSocketPlayer (tPlayer player, int player1socket, int player2socket, int player3socket){
 
-	switch(player){
+	/*switch(player){
 		case PLAYER1: return player1socket;
 		case PLAYER2: return player2socket;
 		case PLAYER3: return player3socket;
 		default: return -1;
-	}
+	}*/
 	
 }
 
@@ -98,9 +98,9 @@ int getSocketPlayer (tPlayer player, int player1socket, int player2socket, int p
  */
 tPlayer getNextPlayer (tPlayer currentPlayer){
 
-	if(currentPlayer == PLAYER1) return PLAYER2;
+	/*if(currentPlayer == PLAYER1) return PLAYER2;
 	if(currentPlayer == PLAYER2) return PLAYER3;
-	return PLAYER1;
+	return PLAYER1;*/
 	
 }
 
@@ -114,38 +114,38 @@ void *threadProcessing(void *threadArgs){
 	
 	free(args);
 	
-	/TODO: Bucle principal de la partida
+	//TODO: Bucle principal de la partida
 	/**Iniciar tBoard, pedir movimientos, notificar tableros y comprobar win o empate*/
 	tBoard board;
-    initBoard(&board); / Inicializa las casillas vacías
+    initBoard(&board); //Inicializa las casillas vacías
 
-    tPlayer currentPlayer = PLAYER1;
-    int gameFinished = 0;
+    /*tPlayer currentPlayer = PLAYER1;
+    int gameFinished = 0;*/
 
-    / 1. Notificar inicio de partida y asignar rol inicial si procede
+    // 1. Notificar inicio de partida y asignar rol inicial si procede
     /** (según los códigos numéricos definidos en game.h)*/
 
-    / 2. Bucle principal de la partida
-    while (!gameFinished) {
+    // 2. Bucle principal de la partida
+    /*while (!gameFinished) {
         int currentSocket = getSocketPlayer(currentPlayer, s1, s2, s3);
         
-        / A) Enviar el tablero actualizado a LOS TRES clientes
+        // A) Enviar el tablero actualizado a LOS TRES clientes
         sendBoardToClient(s1, board);
         sendBoardToClient(s2, board);
         sendBoardToClient(s3, board);
 
-        / B) Solicitar movimiento al jugador que le toca
+        // B) Solicitar movimiento al jugador que le toca
         /** Notificamos a los otros dos que esperen*/
-        sendCodeToClient(currentSocket, TURN_YOURS); / Código para indicar "te toca mover"
+        /*sendCodeToClient(currentSocket, TURN_YOURS); // Código para indicar "te toca mover"
         
         int validMove = 0;
         unsigned int column;
 
-        / C) Bucle de validación de movimiento EN EL SERVIDO
+        // C) Bucle de validación de movimiento EN EL SERVIDO
         while (!validMove) {
             column = receiveMoveFromPlayer(currentSocket);
 
-            / La lógica de verificación está 100% en el servidor:
+            // La lógica de verificación está 100% en el servidor:
             if (column >= BOARD_WIDTH) {
                 sendMessageToPlayer(currentSocket, "ERROR: Columna fuera de rango. Intenta de nuevo.\n");
                 sendCodeToClient(currentSocket, TURN_INVALID_MOVE);
@@ -153,23 +153,23 @@ void *threadProcessing(void *threadArgs){
                 sendMessageToPlayer(currentSocket, "ERROR: La columna está llena. Intenta de nuevo.\n");
                 sendCodeToClient(currentSocket, TURN_INVALID_MOVE);
             } else {
-                validMove = 1; / Movimiento correcto
+                validMove = 1; // Movimiento correcto
             }
         }
 
         /** D) Aplicar el movimiento en el tablero*/
-        insertChip(&board, column, currentPlayer);
+        /*insertChip(&board, column, currentPlayer);
 
-        / E) Comprobar condición de victoria o empate
+        // E) Comprobar condición de victoria o empate
         if (checkWinner(board, currentPlayer)) {
-            / Notificar quién ha ganado y terminar
+            // Notificar quién ha ganado y terminar
             sendCodeToClient(currentSocket, GAMEOVER_WIN);
             gameFinished = 1;
         } else if (isBoardFull(board)) {
-            / Notificar empate
+            // Notificar empate
             gameFinished = 1;
         } else {
-            / Pasar al siguiente jugador
+            // Pasar al siguiente jugador
             currentPlayer = getNextPlayer(currentPlayer);
         }
     }
@@ -178,7 +178,7 @@ void *threadProcessing(void *threadArgs){
 	close(socketP2);
 	close(socketP3);
 	
-	pthread_exit(NULL);
+	pthread_exit(NULL);*/
 	
 }
 
@@ -198,7 +198,7 @@ int main(int argc, char *argv[]){
 	pthread_t threadID;					/** Thread ID */
 
 
-		/ Check arguments
+		//Check arguments
 		if (argc != 2) {
 			fprintf(stderr,"ERROR wrong number of arguments\n");
 			fprintf(stderr,"Usage:\n$>%s port\n", argv[0]);
@@ -207,64 +207,66 @@ int main(int argc, char *argv[]){
 		
 		port = atoi(argv[1]);
 		
-		/Creamos el socket del servidor
-		socketfd = socket(AF_INET, SOCK_STREAM, 0);
+		//Creamos el socket del servidor
+		socketfd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 		if(socketfd < 0){
 			perror("ERROR OPENING SOCKET");
 			exit(1);
 		}
 		
-		/configuramos la direccion del server
-		memset(&serverAddress, 0, sizeof(serverAdderess));
+		//configuramos la direccion del server
+		memset(&serverAddress, 0, sizeof(serverAddress));
 		serverAddress.sin_family = AF_INET;
 		serverAddress.sin_addr.s_addr = INADDR_ANY;
 		serverAddress.sin_port = htons(port);
 		
-		/Hacemos Bind del socket al puerto
+		//Hacemos Bind del socket al puerto
 		if(bind(socketfd, (struct sockaddr *) &serverAddress, sizeof(serverAddress)) < 0){
 			perror("ERROR on binding");
 			close(socketfd);
 			exit(1);
 		}
 		
-		/Hacemos listen del socket
+		//Hacemos listen del socket
 		listen(socketfd, 10);
 		printf("Servidorlisto en el puerto %d. Esperando jugadores...\n", port);
 		
 		
-		/Bucle infinito para emparejar jugadores de 3 en 3
+		//Bucle infinito para emparejar jugadores de 3 en 3
+
 		while(1){
 			clientLength = sizeof(struct sockaddr_in);
 			
-			/Accept Jugador 1
-			socketPlayer1 = accept(socketfd, (struct sockaddr *) &player1Address, &client);
+			//Accept Jugador 1
+			socketPlayer1 = accept(socketfd, (struct sockaddr *) &player1Address, &clientLength);
 			if(socketPlayer1 < 0) { perror("ERROR on accept P1"); continue;}
-			printf("Jugador 1 conectado.\n");
+			printf("Jugador 1 conectado.\n", port);
 			
-			/Accept Jugador 2
-			socketPlayer2 = accept(socketfd, (struct sockaddr *) &player2Address, &client);
+			
+			//Accept Jugador 2
+			socketPlayer2 = accept(socketfd, (struct sockaddr *) &player2Address, &clientLength);
 			if(socketPlayer2 < 0) { perror("ERROR on accept P2"); continue;}
-			printf("Jugador 2 conectado.\n");
+			//printf("Jugador 2 conectado.\n");
 			
-			/Accept Jugador 3
-			socketPlayer3 = accept(socketfd, (struct sockaddr *) &player3Address, &client);
+			//Accept Jugador 3
+			socketPlayer3 = accept(socketfd, (struct sockaddr *) &player3Address, &clientLength);
 			if(socketPlayer3 < 0) { perror("ERROR on accept P3"); continue;}
-			printf("Jugador 3 conectado.\n");
+			//printf("Jugador 3 conectado.\n");
 			
-			/Preparar argumentos para el thread
+			//Preparar argumentos para el thread
 			threadArgs = (tThreadArgs *) malloc(sizeof(tThreadArgs));
 			threadArgs->socketPlayer1 = socketPlayer1;
 			threadArgs->socketPlayer2 = socketPlayer2;
 			threadArgs->socketPlayer3 = socketPlayer3;
 			
-			/Creamos el thread para partida de 3 players
+			//Creamos el thread para partida de 3 players
 			if(pthread_create(&threadID, NULL, threadProcessing, (void *) threadArgs) != 0){
 				perror("ERROR creating thread");
 				free(threadArgs);
 			}else{
-				/Desacoplar el thread para evitar fuga de recursos cuando termine
+				//Desacoplar el thread para evitar fuga de recursos cuando termine
 				pthread_detach(threadID);
-				printf("Partida iniciada en un nuevo thread.\n");
+				printf("Partida iniciada en un nuevo thread.\n", port);
 			}
 		}
 		close(socketfd);

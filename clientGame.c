@@ -131,16 +131,27 @@ int main(int argc, char *argv[]){
 		port = atoi(argv[2]);
 
 		// Create socket
-		
+		socketfd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 
 		// Check if the socket has been successfully created
-		
+		if(socketfd < 0){
+			printf("ERROR AL CREAR EL SOCKET DEL CLIENTE");
+			exit(1);
+		}
 
 		// Fill server address structure
-		
+		server_address.sin_family = AF_INET;
+		server_address.sin_port = htons(port);
+		server_address.sin_addr.s_addr = inet_addr(serverIP);
 
 		// Connect with server
-		
+		unsigned int addrLength = sizeof(server_address);
+		if(connect(socketfd, (struct sockaddr*) &server_address, addrLength)<0){
+			showError("ERROR while connecting with server");
+			exit(1);
+		}
+
+		printf("Connection established with server");
 
 		// Init player's name
 		do{
