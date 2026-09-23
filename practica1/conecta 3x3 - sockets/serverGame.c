@@ -95,6 +95,7 @@ int main(int argc, char *argv[]){
 	unsigned int clientLength;			/** Length of client structure */
 	tThreadArgs *threadArgs; 			/** Thread parameters */
 	pthread_t threadID;					/** Thread ID */
+	struct sockaddr_in clientAddress;
 
 
 		// Check arguments
@@ -127,5 +128,14 @@ int main(int argc, char *argv[]){
 		}
 
 		listen(socketfd, 10);
-			
+
+		clientLength = sizeof(clientAddres)
+
+		socketPlayer1 = accept(socketfd, (struct sockaddr*) &serverAddress, &clientLength);
+
+		if(newsockfd < 0){
+			showError("ERROR while accepting")
+		}
+		
+		printf("Player 1 is connected!\n");
 }

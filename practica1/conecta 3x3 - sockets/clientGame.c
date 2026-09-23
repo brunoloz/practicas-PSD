@@ -113,10 +113,6 @@ int main(int argc, char *argv[]){
 	char* serverIP;						/** Server IP */
     tString playerName;                    /** Name of the player */
 
-	
-
-
-
 		// Check arguments!
 		if (argc != 3){
 			fprintf(stderr,"ERROR wrong number of arguments\n");
@@ -147,6 +143,8 @@ int main(int argc, char *argv[]){
 		if(connect(socketfd, (struct sockaddr*) &serverAddress, addrLength) < 0)
 			showError("ERROR while connecting with server");
 
+		printf("Connection established with server!\n");
+		
 		// Init player's name
 		do{
 			memset(playerName, 0, STRING_LENGTH);
@@ -157,20 +155,6 @@ int main(int argc, char *argv[]){
 			playerName[strlen(playerName)-1] = 0;
 
 		}while (strlen(playerName) <= 2);
-
-
-		
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
 
 	// Close socket
 	close (socketfd);
