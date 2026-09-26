@@ -8,16 +8,35 @@
  */
 void sendMessageToPlayer (int socketClient, char* message){
 
-	
+
+	int msgLength = strlen(message);
+
+	if(send(socketClient, &msgLength, sizeof(msgLength), 0) < 0)
+		showError("ERROR while writing length to the socket");
+
+	if(send(socketClient, message, msgLength, 0) < 0)
+		showError("ERROR while writing message to the socket");
+
 }
 
 /**
  * Receives a message from the player. This includes the length of the message and the message itself
- * @param socketClient Socket descriptor
+ * @param socketClient Socket descriptor"
  * @param message Message to be received
  */
 void receiveMessageFromPlayer (int socketClient, char* message){
 
+	unsigned int msgLength;
+
+	if(recv(socketClient, &msgLength, sizeof(msgLength), 0) < 0)
+		showError("ERROR while reading length from the socket");
+
+	memset(message, 0, STRING_LENGTH);
+
+	//importante: aquí en el tercer parametro le digo que solo lea los bytes que ocupa el mensaje, 
+	//paso por parámetro la longitud recibida en el primer recv (msgLength)
+	if(recv(socketClient, message, msgLength, 0) < 0) 
+		showError("ERROR while reading message from the socket");
 
 }
 
@@ -28,7 +47,9 @@ void receiveMessageFromPlayer (int socketClient, char* message){
  */
 void sendCodeToClient (int socketClient, unsigned int code){
 
-	
+	if(send(socketClient, &code, sizeof(code), 0) < 0)
+		showError("ERROR while writing code to the socket");
+
 }
 
 /**
@@ -38,7 +59,8 @@ void sendCodeToClient (int socketClient, unsigned int code){
  */
 void sendBoardToClient (int socketClient, tBoard board){
 
-	
+	if(send(socketClient, board, BOARD_WIDTH * BOARD_HEIGHT, 0) < 0)
+		showError("ERROR while writing board to the socket");
 }
 
 /**
@@ -96,6 +118,11 @@ int main(int argc, char *argv[]){
 	tThreadArgs *threadArgs; 			/** Thread parameters */
 	pthread_t threadID;					/** Thread ID */
 	struct sockaddr_in clientAddress;
+	char message1[STRING_LENGTH];
+	char message2[STRING_LENGTH];
+	char message3[STRING_LENGTH];
+	tBoard board;
+
 
 
 		// Check arguments
@@ -137,7 +164,10 @@ int main(int argc, char *argv[]){
 			showError("ERROR while accepting");
 		}
 
-		/*
+		printf("Player 1 is connected!\n");
+
+		receiveMessageFromPlayer(socketPlayer1, message1);
+
 		
 		socketPlayer2 = accept(socketfd, (struct sockaddr*) &player2Address, &clientLength);
 
@@ -145,13 +175,49 @@ int main(int argc, char *argv[]){
 			showError("ERROR while accepting");
 		}
 
-		socketPlayer3 = accept(sockerfd, (struct sockaddr*) &player3Address, &clientLength);
+		printf("Player 2 is connected!\n");
+
+		receiveMessageFromPlayer(socketPlayer2, message2);
+
+		socketPlayer3 = accept(socketfd, (struct sockaddr*) &player3Address, &clientLength);
 
 		if(socketPlayer3 < 0){
 			showError("ERROR while accepting");
 		}
 
-		*/
+		printf("Player 3 is connected!\n");
+
+		receiveMessageFromPlayer(socketPlayer3, message3);
+
+		printf("Name of player 1 received: %s\n", message1);
+		printf("Name of player 2 received: %s\n", message2);
+		printf("Name of player 3 received: %s\n", message3);
+
+		//Empieza la partida
+
+		//Envío de los contricantes por el socket de cada jugador
+		sendMessageToPlayer(socketPlayer1, message2);
+		sendMessageToPlayer(socketPlayer1, message3);
+
+		sendMessageToPlayer(socketPlayer2, message1);
+		sendMessageToPlayer(socketPlayer2, message3);
+
+		sendMessageToPlayer(socketPlayer3, message1);
+		sendMessageToPlayer(socketPlayer3, message2);
+
+		initBoard(board);
+
+		sendCodeToClient(socketPlayer1, TURN_MOVE);
+		sendMessageToPlayer(socketPlayer1, "Its your turn. You play with: o");
+		sendBoardToClient(socketPlayer1, board);
+
+		sendCodeToClient(socketPlayer2, TURN_WAIT);
+		sendMessageToPlayer(socketPlayer2, "Its your turn. You play with: x");
+		sendBoardToClient(socketPlayer2, board);
+
+		sendCodeToClient(socketPlayer3, TURN_WAIT);
+		sendMessageToPlayer(socketPlayer3, "Its your turn. You play with: -");
+		sendBoardToClient(socketPlayer3, board);
+
 		
-		printf("Player 1 is connected!\n");
 }

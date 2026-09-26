@@ -7,7 +7,13 @@
  */
 void sendMessageToServer (int socketServer, char* message){
 
-	
+	int msgLength = strlen(message);
+
+	if(send(socketServer, &msgLength, sizeof(msgLength), 0) < 0)
+		showError("ERROR while writing length to the socket");
+
+	if(send(socketServer, message, msgLength, 0) < 0)
+		showError("ERROR while writing message to the socket");
 }
 
 /**
@@ -17,7 +23,15 @@ void sendMessageToServer (int socketServer, char* message){
  */
 void receiveMessageFromServer (int socketServer, char* message){
 
-	
+	unsigned int msgLength;
+
+	if(recv(socketServer, &msgLength, sizeof(msgLength), 0) < 0)
+		showError("ERROR while reading length from the socket");
+
+	memset(message, 0, STRING_LENGTH);
+
+	if(recv(socketServer, message, msgLength, 0) < 0)
+		showError("ERROR while reading message from the socket");
 }
 
 
@@ -28,7 +42,10 @@ void receiveMessageFromServer (int socketServer, char* message){
  */
 void receiveBoard (int socketServer, tBoard board){
 
-	
+	memset(board, 0, BOARD_WIDTH * BOARD_HEIGHT);
+
+	if(recv(socketServer, board, BOARD_WIDTH * BOARD_HEIGHT, 0) < 0)
+		showError("ERROR while reading board from the socket");
 }
 
 
@@ -39,7 +56,14 @@ void receiveBoard (int socketServer, tBoard board){
  */
 unsigned int receiveCode (int socketServer){
 
-	
+	unsigned int code;
+
+	if(recv(socketServer, &code, sizeof(code), 0) < 0){
+		showError("ERROR while reading code from the socket");
+		return -1;
+	}
+
+	return code;
 }
 
 /**
@@ -112,6 +136,9 @@ int main(int argc, char *argv[]){
 	struct sockaddr_in server_address;	/** Server address structure */
 	char* serverIP;						/** Server IP */
     tString playerName;                    /** Name of the player */
+	tString rival1, rival2;
+	tString state_message;
+	tBoard board;
 
 		// Check arguments!
 		if (argc != 3){
@@ -155,6 +182,23 @@ int main(int argc, char *argv[]){
 			playerName[strlen(playerName)-1] = 0;
 
 		}while (strlen(playerName) <= 2);
+
+		sendMessageToServer(socketfd, playerName);
+
+		receiveMessageFromServer(socketfd, rival1);
+		receiveMessageFromServer(socketfd, rival2);
+		
+		printf("You are playing against %s and %s\n", rival1, rival2);
+
+		printf("Game starts!\n");
+
+		receiveCode(socketfd);
+		receiveMessageFromServer(socketfd, state_message);
+		receiveBoard(socketfd, board);
+
+		printf("%s\n", state_message);
+
+		printBoard(board, "");
 
 	// Close socket
 	close (socketfd);
