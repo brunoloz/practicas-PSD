@@ -182,19 +182,21 @@ void *threadProcessing(void *threadArgs){
 				isFinished = TRUE;
 				sendMessageToPlayer(socketCurrentPlayer, "Congratulations! You have won the game!");
 				sendCodeToClient(socketCurrentPlayer, GAMEOVER_WIN);
+				sendBoardToClient(socketCurrentPlayer, board);
 
 				currentPlayer = getNextPlayer(currentPlayer);
 				socketCurrentPlayer = getSocketPlayer(currentPlayer, args->socketPlayer1, args->socketPlayer2, args->socketPlayer3);
 
 				sendMessageToPlayer(socketCurrentPlayer, "Sorry, try again! You have lost the game!");
 				sendCodeToClient(socketCurrentPlayer, GAMEOVER_LOSE);
+				sendBoardToClient(socketCurrentPlayer, board);
 
 				currentPlayer = getNextPlayer(currentPlayer);
 				socketCurrentPlayer = getSocketPlayer(currentPlayer, args->socketPlayer1, args->socketPlayer2, args->socketPlayer3);
 
 				sendMessageToPlayer(socketCurrentPlayer, "Sorry, try again! You have lost the game!");
 				sendCodeToClient(socketCurrentPlayer, GAMEOVER_LOSE);
-
+				sendBoardToClient(socketCurrentPlayer, board);
 
 			}
 			else if(isBoardFull(board)){
@@ -202,20 +204,21 @@ void *threadProcessing(void *threadArgs){
 				isFinished = TRUE;
 				sendMessageToPlayer(socketCurrentPlayer, "Draw! None won the game!");
 				sendCodeToClient(socketCurrentPlayer, GAMEOVER_DRAW);
+				sendBoardToClient(socketCurrentPlayer, board);
 
 				currentPlayer = getNextPlayer(currentPlayer);
 				socketCurrentPlayer = getSocketPlayer(currentPlayer, args->socketPlayer1, args->socketPlayer2, args->socketPlayer3);
 
 				sendMessageToPlayer(socketCurrentPlayer, "Draw! None won the game!");
 				sendCodeToClient(socketCurrentPlayer, GAMEOVER_DRAW);
+				sendBoardToClient(socketCurrentPlayer, board);
 
 				currentPlayer = getNextPlayer(currentPlayer);
 				socketCurrentPlayer = getSocketPlayer(currentPlayer, args->socketPlayer1, args->socketPlayer2, args->socketPlayer3);
 
 				sendMessageToPlayer(socketCurrentPlayer, "Draw! None won the game!");
 				sendCodeToClient(socketCurrentPlayer, GAMEOVER_DRAW);
-
-				free(threadArgs);
+				sendBoardToClient(socketCurrentPlayer, board);
 
 			}
 			else{
@@ -228,7 +231,7 @@ void *threadProcessing(void *threadArgs){
 					sendMessageToPlayer(socketCurrentPlayer, "Your rival is thinking... please, wait! You play with:- ");
 				
 				sendCodeToClient(socketCurrentPlayer, TURN_WAIT);
-
+				sendBoardToClient(socketCurrentPlayer, board);
 
 				currentPlayer = getNextPlayer(currentPlayer);
 				socketCurrentPlayer = getSocketPlayer(currentPlayer, args->socketPlayer1, args->socketPlayer2, args->socketPlayer3);
@@ -236,39 +239,42 @@ void *threadProcessing(void *threadArgs){
 				if(currentPlayer == player1){
 					sendMessageToPlayer(socketCurrentPlayer, "Its your turn. You play with: o");
 					sendCodeToClient(socketCurrentPlayer, TURN_MOVE);
+					sendBoardToClient(socketCurrentPlayer, board);
 
 					sendMessageToPlayer(args->socketPlayer2, "Your rival is thinking... please, wait! You play with:x ");
 					sendCodeToClient(args->socketPlayer2, TURN_WAIT);
+					sendBoardToClient(args->socketPlayer2, board);					
 
 				}
 				else if(currentPlayer == player2){
 					sendMessageToPlayer(socketCurrentPlayer, "Its your turn. You play with: x");
 					sendCodeToClient(socketCurrentPlayer, TURN_MOVE);
+					sendBoardToClient(socketCurrentPlayer, board);					
 
 					sendMessageToPlayer(args->socketPlayer3, "Your rival is thinking... please, wait! You play with:- ");
 					sendCodeToClient(args->socketPlayer3, TURN_WAIT);
+					sendBoardToClient(args->socketPlayer3, board);
+
 				}
 				else{
 					sendMessageToPlayer(socketCurrentPlayer, "Its your turn. You play with: -");
 					sendCodeToClient(socketCurrentPlayer, TURN_MOVE);
+					sendBoardToClient(socketCurrentPlayer, board);
 
 					sendMessageToPlayer(args->socketPlayer1, "Your rival is thinking... please, wait! You play with:o ");
 					sendCodeToClient(args->socketPlayer1, TURN_WAIT);
+					sendBoardToClient(args->socketPlayer1, board);					
 				}
 				
-				free(threadArgs);
-
 			}
-
-				sendBoardToClient(args->socketPlayer1, board);
-				sendBoardToClient(args->socketPlayer2, board);
-				sendBoardToClient(args->socketPlayer3, board);
 
 		}
 
 	}
+
+	free(threadArgs);
 	
-	return threadArgs;
+	return NULL;
 
 
 }
