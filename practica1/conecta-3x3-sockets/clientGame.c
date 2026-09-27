@@ -125,7 +125,8 @@ unsigned int readMove (){
  */
 void sendMoveToServer (int socketServer, unsigned int move){
 
-	
+	if(send(socketServer, &move, sizeof(move), 0) < 0)
+		showError("ERROR while writing move to the socket");
 }
 
 
@@ -192,13 +193,26 @@ int main(int argc, char *argv[]){
 
 		printf("Game starts!\n");
 
-		receiveCode(socketfd);
-		receiveMessageFromServer(socketfd, state_message);
-		receiveBoard(socketfd, board);
+		unsigned int code;
+		unsigned int column;
 
-		printf("%s\n", state_message);
 
-		printBoard(board, "");
+		do{
+
+			receiveMessageFromServer(socketfd, state_message);
+			code = receiveCode(socketfd);
+			receiveBoard(socketfd, board);
+
+			printBoard(board, state_message);
+
+			if(code == TURN_MOVE){
+				column = readMove();
+				sendMoveToServer(socketfd, column);
+			}
+
+
+		}while(code == TURN_MOVE || code == TURN_WAIT);
+
 
 	// Close socket
 	close (socketfd);
