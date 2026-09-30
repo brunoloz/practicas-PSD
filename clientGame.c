@@ -7,6 +7,10 @@
  */
 void sendMessageToServer (int socketServer, char* message){
 
+	int lMessage = strlen(message);
+	send(socketServer, &lMessage, sizeof(lMessage), 0);
+
+	send(socketServer, message, lMessage, 0);
 	
 }
 
@@ -17,6 +21,17 @@ void sendMessageToServer (int socketServer, char* message){
  */
 void receiveMessageFromServer (int socketServer, char* message){
 
+	unsigned int longt;
+
+	if(recv(socketServer, &longt, sizeof(longt), 0) < 0){
+		showError("ERROR while reading length from the socket");
+	}
+
+	memset(message, 0, STRING_LENGTH);
+
+	if(recv(socketServer, message, longt, 0) < 0){
+		showError("ERROR while reading message from the socket");
+	}
 	
 }
 
@@ -28,6 +43,11 @@ void receiveMessageFromServer (int socketServer, char* message){
  */
 void receiveBoard (int socketServer, tBoard board){
 
+	memset(board, 0, STRING_LENGTH);
+
+	if(recv(socketServer, board, BOARD_WIDTH * BOARD_HEIGHT, 0) < 0){
+		showError("ERROR while reading board from the socket");
+	}
 	
 }
 
@@ -39,6 +59,13 @@ void receiveBoard (int socketServer, tBoard board){
  */
 unsigned int receiveCode (int socketServer){
 
+	unsigned int code;
+	if(recv(socketServer, &code, sizeof(code), 0) < 0){
+		showError("ERROR while reading code from the socket");
+		return -1;
+	}
+
+	return code;
 	
 }
 
@@ -101,6 +128,9 @@ unsigned int readMove (){
  */
 void sendMoveToServer (int socketServer, unsigned int move){
 
+	if(send(socketServer, &move, sizeof(move), 0) < 0){
+		showError("ERROR while writing move to the socket");
+	}
 	
 }
 
@@ -111,7 +141,9 @@ int main(int argc, char *argv[]){
 	unsigned int port;					/** Port number (server) */
 	struct sockaddr_in server_address;	/** Server address structure */
 	char* serverIP;						/** Server IP */
-    tString playerName;                    /** Name of the player */
+    tString playerName, rival1, rival2;
+	tString state_message;
+	tBoard board;                    /** Name of the player */
 
 	
 
@@ -165,16 +197,33 @@ int main(int argc, char *argv[]){
 		}while (strlen(playerName) <= 2);
 
 
-		
-    
-    
-    
-    
-    
-    
-    
-    
-    
+		sendMessageToServer(socketfd, playerName);
+
+		receiveMessageFromServer(socketfd, rival1);
+		receiveMessageFromServer(socketfd, rival2);
+
+		printf("You are playing against %s and %s\n", rival1, rival2);
+
+		printf("Game Starts");
+
+		unsigned int code;
+		unsigned int column;
+
+		do{
+
+			receiveMessageFromServer(socketfd, state_message);
+			code = receiveCode(socketfd);
+			receiveBoard(socketfd, board);
+
+			printBoard(board, state_message);
+
+			if(code == TURN_MOVE){
+				column = readMove();
+				sendMoveToServer(socketfd, column);
+			}
+
+
+		}while(code == TURN_MOVE || code == TURN_WAIT);
     
     
 

@@ -81,12 +81,12 @@ unsigned int receiveMoveFromPlayer (int socketClient){
  */
 int getSocketPlayer (tPlayer player, int player1socket, int player2socket, int player3socket){
 
-	/*switch(player){
-		case PLAYER1: return player1socket;
-		case PLAYER2: return player2socket;
-		case PLAYER3: return player3socket;
+	switch(player){
+		case player1: return player1socket;
+		case player2: return player2socket;
+		case player3: return player3socket;
 		default: return -1;
-	}*/
+	}
 	
 }
 
@@ -98,88 +98,174 @@ int getSocketPlayer (tPlayer player, int player1socket, int player2socket, int p
  */
 tPlayer getNextPlayer (tPlayer currentPlayer){
 
-	/*if(currentPlayer == PLAYER1) return PLAYER2;
-	if(currentPlayer == PLAYER2) return PLAYER3;
-	return PLAYER1;*/
+	if(currentPlayer == player1) return player2;
+	if(currentPlayer == player2) return player3;
+	return player1;
 	
 }
 
 void *threadProcessing(void *threadArgs){
 
-	tThreadArgs *args = (tThreadArgs*) threadArgs;
-	
-	int socketP1 = args->socketPlayer1;
-	int socketP2 = args->socketPlayer2;
-	int socketP3 = args->socketPlayer3;
-	
-	free(args);
-	
-	//TODO: Bucle principal de la partida
-	/**Iniciar tBoard, pedir movimientos, notificar tableros y comprobar win o empate*/
+	char message1[STRING_LENGTH];
+	char message2[STRING_LENGTH];
+	char message3[STRING_LENGTH];
 	tBoard board;
-    initBoard(&board); //Inicializa las casillas vacías
 
-    /*tPlayer currentPlayer = PLAYER1;
-    int gameFinished = 0;*/
+	tThreadArgs *args = (tThreadArgs *) threadArgs;
 
-    // 1. Notificar inicio de partida y asignar rol inicial si procede
-    /** (según los códigos numéricos definidos en game.h)*/
+	receiveMessageFromPlayer(args->socketPlayer1, message1);
+	receiveMessageFromPlayer(args->socketPlayer2, message2);
+	receiveMessageFromPlayer(args->socketPlayer3, message3);
 
-    // 2. Bucle principal de la partida
-    /*while (!gameFinished) {
-        int currentSocket = getSocketPlayer(currentPlayer, s1, s2, s3);
-        
-        // A) Enviar el tablero actualizado a LOS TRES clientes
-        sendBoardToClient(s1, board);
-        sendBoardToClient(s2, board);
-        sendBoardToClient(s3, board);
+	printf("Name of player 1 received: %s\n", message1);
+	printf("Name of player 2 received: %s\n", message2);
+	printf("Name of player 3 received: %s\n", message3);
 
-        // B) Solicitar movimiento al jugador que le toca
-        /** Notificamos a los otros dos que esperen*/
-        /*sendCodeToClient(currentSocket, TURN_YOURS); // Código para indicar "te toca mover"
-        
-        int validMove = 0;
-        unsigned int column;
+	//Envío de los contricantes por el socket de cada jugador
+	sendMessageToPlayer(args->socketPlayer1, message2);
+	sendMessageToPlayer(args->socketPlayer1, message3);
 
-        // C) Bucle de validación de movimiento EN EL SERVIDO
-        while (!validMove) {
-            column = receiveMoveFromPlayer(currentSocket);
+	sendMessageToPlayer(args->socketPlayer2, message1);
+	sendMessageToPlayer(args->socketPlayer2, message3);
 
-            // La lógica de verificación está 100% en el servidor:
-            if (column >= BOARD_WIDTH) {
-                sendMessageToPlayer(currentSocket, "ERROR: Columna fuera de rango. Intenta de nuevo.\n");
-                sendCodeToClient(currentSocket, TURN_INVALID_MOVE);
-            } else if (isColumnFull(board, column)) {
-                sendMessageToPlayer(currentSocket, "ERROR: La columna está llena. Intenta de nuevo.\n");
-                sendCodeToClient(currentSocket, TURN_INVALID_MOVE);
-            } else {
-                validMove = 1; // Movimiento correcto
-            }
-        }
+	sendMessageToPlayer(args->socketPlayer3, message1);
+	sendMessageToPlayer(args->socketPlayer3, message2);
 
-        /** D) Aplicar el movimiento en el tablero*/
-        /*insertChip(&board, column, currentPlayer);
+	initBoard(board);
 
-        // E) Comprobar condición de victoria o empate
-        if (checkWinner(board, currentPlayer)) {
-            // Notificar quién ha ganado y terminar
-            sendCodeToClient(currentSocket, GAMEOVER_WIN);
-            gameFinished = 1;
-        } else if (isBoardFull(board)) {
-            // Notificar empate
-            gameFinished = 1;
-        } else {
-            // Pasar al siguiente jugador
-            currentPlayer = getNextPlayer(currentPlayer);
-        }
-    }
+	tPlayer currentPlayer = player1;
+
+	sendMessageToPlayer(args->socketPlayer1, "Its your turn. You play with:o ");
+	sendCodeToClient(args->socketPlayer1, TURN_MOVE);
+	sendBoardToClient(args->socketPlayer1, board);
+
+	sendMessageToPlayer(args->socketPlayer2, "Your rival is thinking... please, wait! You play with:x ");
+	sendCodeToClient(args->socketPlayer2, TURN_WAIT);
+	sendBoardToClient(args->socketPlayer2, board);
+
+	sendMessageToPlayer(args->socketPlayer3, "Your rival is thinking... please, wait! You play with:- ");
+	sendCodeToClient(args->socketPlayer3, TURN_WAIT);
+	sendBoardToClient(args->socketPlayer3, board);
+
+	int isFinished = FALSE;
+
+	while(!isFinished){
+
+		int socketCurrentPlayer = getSocketPlayer(currentPlayer, args->socketPlayer1, args->socketPlayer2, args->socketPlayer3);
+
+		unsigned int column = receiveMoveFromPlayer(socketCurrentPlayer);
+
+		tMove move = insertChip(board, currentPlayer, column);
+
+		if(move != OK_move){
+
+			sendMessageToPlayer(socketCurrentPlayer, "Wrong move. Please enter a move again [0-4]:");
+			sendCodeToClient(socketCurrentPlayer, TURN_MOVE);
+
+		}
+		else{
+
+
+			if(checkWinner(board, currentPlayer)){
+
+				isFinished = TRUE;
+				sendMessageToPlayer(socketCurrentPlayer, "Congratulations! You have won the game!");
+				sendCodeToClient(socketCurrentPlayer, GAMEOVER_WIN);
+				sendBoardToClient(socketCurrentPlayer, board);
+
+				currentPlayer = getNextPlayer(currentPlayer);
+				socketCurrentPlayer = getSocketPlayer(currentPlayer, args->socketPlayer1, args->socketPlayer2, args->socketPlayer3);
+
+				sendMessageToPlayer(socketCurrentPlayer, "Sorry, try again! You have lost the game!");
+				sendCodeToClient(socketCurrentPlayer, GAMEOVER_LOSE);
+				sendBoardToClient(socketCurrentPlayer, board);
+
+				currentPlayer = getNextPlayer(currentPlayer);
+				socketCurrentPlayer = getSocketPlayer(currentPlayer, args->socketPlayer1, args->socketPlayer2, args->socketPlayer3);
+
+				sendMessageToPlayer(socketCurrentPlayer, "Sorry, try again! You have lost the game!");
+				sendCodeToClient(socketCurrentPlayer, GAMEOVER_LOSE);
+				sendBoardToClient(socketCurrentPlayer, board);
+
+			}
+			else if(isBoardFull(board)){
+
+				isFinished = TRUE;
+				sendMessageToPlayer(socketCurrentPlayer, "Draw! None won the game!");
+				sendCodeToClient(socketCurrentPlayer, GAMEOVER_DRAW);
+				sendBoardToClient(socketCurrentPlayer, board);
+
+				currentPlayer = getNextPlayer(currentPlayer);
+				socketCurrentPlayer = getSocketPlayer(currentPlayer, args->socketPlayer1, args->socketPlayer2, args->socketPlayer3);
+
+				sendMessageToPlayer(socketCurrentPlayer, "Draw! None won the game!");
+				sendCodeToClient(socketCurrentPlayer, GAMEOVER_DRAW);
+				sendBoardToClient(socketCurrentPlayer, board);
+
+				currentPlayer = getNextPlayer(currentPlayer);
+				socketCurrentPlayer = getSocketPlayer(currentPlayer, args->socketPlayer1, args->socketPlayer2, args->socketPlayer3);
+
+				sendMessageToPlayer(socketCurrentPlayer, "Draw! None won the game!");
+				sendCodeToClient(socketCurrentPlayer, GAMEOVER_DRAW);
+				sendBoardToClient(socketCurrentPlayer, board);
+
+			}
+			else{
+
+				if(currentPlayer == player1)
+					sendMessageToPlayer(socketCurrentPlayer, "Your rival is thinking... please, wait! You play with:o ");
+				else if(currentPlayer == player2)
+					sendMessageToPlayer(socketCurrentPlayer, "Your rival is thinking... please, wait! You play with:x ");
+				else
+					sendMessageToPlayer(socketCurrentPlayer, "Your rival is thinking... please, wait! You play with:- ");
+				
+				sendCodeToClient(socketCurrentPlayer, TURN_WAIT);
+				sendBoardToClient(socketCurrentPlayer, board);
+
+				currentPlayer = getNextPlayer(currentPlayer);
+				socketCurrentPlayer = getSocketPlayer(currentPlayer, args->socketPlayer1, args->socketPlayer2, args->socketPlayer3);
+
+				if(currentPlayer == player1){
+					sendMessageToPlayer(socketCurrentPlayer, "Its your turn. You play with: o");
+					sendCodeToClient(socketCurrentPlayer, TURN_MOVE);
+					sendBoardToClient(socketCurrentPlayer, board);
+
+					sendMessageToPlayer(args->socketPlayer2, "Your rival is thinking... please, wait! You play with:x ");
+					sendCodeToClient(args->socketPlayer2, TURN_WAIT);
+					sendBoardToClient(args->socketPlayer2, board);					
+
+				}
+				else if(currentPlayer == player2){
+					sendMessageToPlayer(socketCurrentPlayer, "Its your turn. You play with: x");
+					sendCodeToClient(socketCurrentPlayer, TURN_MOVE);
+					sendBoardToClient(socketCurrentPlayer, board);					
+
+					sendMessageToPlayer(args->socketPlayer3, "Your rival is thinking... please, wait! You play with:- ");
+					sendCodeToClient(args->socketPlayer3, TURN_WAIT);
+					sendBoardToClient(args->socketPlayer3, board);
+
+				}
+				else{
+					sendMessageToPlayer(socketCurrentPlayer, "Its your turn. You play with: -");
+					sendCodeToClient(socketCurrentPlayer, TURN_MOVE);
+					sendBoardToClient(socketCurrentPlayer, board);
+
+					sendMessageToPlayer(args->socketPlayer1, "Your rival is thinking... please, wait! You play with:o ");
+					sendCodeToClient(args->socketPlayer1, TURN_WAIT);
+					sendBoardToClient(args->socketPlayer1, board);					
+				}
+				
+			}
+
+		}
+
+	}
+
+	free(threadArgs);
 	
-	close(socketP1);
-	close(socketP2);
-	close(socketP3);
-	
-	pthread_exit(NULL);*/
-	
+	return NULL;
+
+
 }
 
 int main(int argc, char *argv[]){
@@ -196,88 +282,92 @@ int main(int argc, char *argv[]){
 	unsigned int clientLength;			/** Length of client structure */
 	tThreadArgs *threadArgs; 			/** Thread parameters */
 	pthread_t threadID;					/** Thread ID */
+	struct sockaddr_in clientAddress;
 
 
-		//Check arguments
+
+		// Check arguments
 		if (argc != 2) {
 			fprintf(stderr,"ERROR wrong number of arguments\n");
 			fprintf(stderr,"Usage:\n$>%s port\n", argv[0]);
 			exit(1);
 		}
-		
+    
 		port = atoi(argv[1]);
-		
-		//Creamos el socket del servidor
+
 		socketfd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+
 		if(socketfd < 0){
-			perror("ERROR OPENING SOCKET");
-			exit(1);
+			showError("ERROR while opening shocket");
 		}
-		
-		//configuramos la direccion del server
+
 		memset(&serverAddress, 0, sizeof(serverAddress));
+
 		serverAddress.sin_family = AF_INET;
-		serverAddress.sin_addr.s_addr = INADDR_ANY;
 		serverAddress.sin_port = htons(port);
-		
-		//Hacemos Bind del socket al puerto
-		if(bind(socketfd, (struct sockaddr *) &serverAddress, sizeof(serverAddress)) < 0){
-			perror("ERROR on binding");
-			close(socketfd);
-			exit(1);
+		serverAddress.sin_addr.s_addr = htonl(INADDR_ANY);
+
+		int addrLength = sizeof(serverAddress);
+
+		int ret = bind(socketfd, (struct sockaddr*) &serverAddress, addrLength);
+
+		if(ret < 0){
+			showError("ERROR while binding");
 		}
-		
-		//Hacemos listen del socket
+
 		listen(socketfd, 10);
-		printf("Servidorlisto en el puerto %d. Esperando jugadores...\n", port);
-		
-		
-		//Bucle infinito para emparejar jugadores de 3 en 3
 
 		while(1){
-			clientLength = sizeof(struct sockaddr_in);
+
+			clientLength = sizeof(clientAddress);
+
+			socketPlayer1 = accept(socketfd, (struct sockaddr*) &player1Address, &clientLength);
+
+			if(socketPlayer1 < 0){
+				showError("ERROR while accepting");
+			}
+
+			printf("Player 1 is connected!\n");
+
 			
-			//Accept Jugador 1
-			socketPlayer1 = accept(socketfd, (struct sockaddr *) &player1Address, &clientLength);
-			if(socketPlayer1 < 0) { perror("ERROR on accept P1"); continue;}
-			printf("Jugador 1 conectado.\n", port);
+			socketPlayer2 = accept(socketfd, (struct sockaddr*) &player2Address, &clientLength);
+
+			if(socketPlayer2 < 0){
+				showError("ERROR while accepting");
+			}
+
+			printf("Player 2 is connected!\n");
+
+
+			socketPlayer3 = accept(socketfd, (struct sockaddr*) &player3Address, &clientLength);
+
+			if(socketPlayer3 < 0){
+				showError("ERROR while accepting");
+			}
+
+			printf("Player 3 is connected!\n");
+
+			//Empieza la partida
+
+			pthread_attr_t attr;
+
+			threadArgs = malloc(sizeof(tThreadArgs));
+
+			if(pthread_attr_init(&attr) < 0)
+				showError("ERROR while initializing thread attributes");
 			
-			
-			//Accept Jugador 2
-			socketPlayer2 = accept(socketfd, (struct sockaddr *) &player2Address, &clientLength);
-			if(socketPlayer2 < 0) { perror("ERROR on accept P2"); continue;}
-			//printf("Jugador 2 conectado.\n");
-			
-			//Accept Jugador 3
-			socketPlayer3 = accept(socketfd, (struct sockaddr *) &player3Address, &clientLength);
-			if(socketPlayer3 < 0) { perror("ERROR on accept P3"); continue;}
-			//printf("Jugador 3 conectado.\n");
-			
-			//Preparar argumentos para el thread
-			threadArgs = (tThreadArgs *) malloc(sizeof(tThreadArgs));
+			/*if(pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_JOINABLE) < 0)
+				showError("ERROR while setting thread configuration");
+			*/
+
 			threadArgs->socketPlayer1 = socketPlayer1;
 			threadArgs->socketPlayer2 = socketPlayer2;
 			threadArgs->socketPlayer3 = socketPlayer3;
-			
-			//Creamos el thread para partida de 3 players
-			if(pthread_create(&threadID, NULL, threadProcessing, (void *) threadArgs) != 0){
-				perror("ERROR creating thread");
-				free(threadArgs);
-			}else{
-				//Desacoplar el thread para evitar fuga de recursos cuando termine
-				pthread_detach(threadID);
-				printf("Partida iniciada en un nuevo thread.\n", port);
-			}
+
+			if(pthread_create(&threadID, &attr, threadProcessing, threadArgs) < 0)
+				showError("ERROR while creating the thread");
 		}
-		close(socketfd);
-		return 0;
+
+
 		
-    
-    
-
-
-
-	
-
-			
 }
