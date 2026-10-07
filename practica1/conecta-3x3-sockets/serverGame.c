@@ -172,6 +172,7 @@ void *threadProcessing(void *threadArgs){
 
 			sendMessageToPlayer(socketCurrentPlayer, "Wrong move. Please enter a move again [0-4]:");
 			sendCodeToClient(socketCurrentPlayer, TURN_MOVE);
+			sendBoardToClient(socketCurrentPlayer, board);
 
 		}
 		else{
