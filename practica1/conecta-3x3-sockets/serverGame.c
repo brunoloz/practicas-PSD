@@ -368,9 +368,9 @@ int main(int argc, char *argv[]){
 			if(pthread_attr_init(&attr) < 0)
 				showError("ERROR while initializing thread attributes");
 			
-			/*if(pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_JOINABLE) < 0)
+			if(pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED) < 0)
 				showError("ERROR while setting thread configuration");
-			*/
+			
 
 			threadArgs->socketPlayer1 = socketPlayer1;
 			threadArgs->socketPlayer2 = socketPlayer2;
