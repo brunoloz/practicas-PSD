@@ -7,7 +7,13 @@
  */
 void sendMessageToServer (int socketServer, char* message){
 
-	
+	int msgLength = strlen(message);
+
+	if(send(socketServer, &msgLength, sizeof(msgLength), 0) < 0)
+		showError("ERROR while writing length to the socket");
+
+	if(send(socketServer, message, msgLength, 0) < 0)
+		showError("ERROR while writing message to the socket");
 }
 
 /**
@@ -17,7 +23,15 @@ void sendMessageToServer (int socketServer, char* message){
  */
 void receiveMessageFromServer (int socketServer, char* message){
 
-	
+	unsigned int msgLength;
+
+	if(recv(socketServer, &msgLength, sizeof(msgLength), 0) < 0)
+		showError("ERROR while reading length from the socket");
+
+	memset(message, 0, STRING_LENGTH);
+
+	if(recv(socketServer, message, msgLength, 0) < 0)
+		showError("ERROR while reading message from the socket");
 }
 
 
@@ -28,7 +42,10 @@ void receiveMessageFromServer (int socketServer, char* message){
  */
 void receiveBoard (int socketServer, tBoard board){
 
-	
+	memset(board, 0, BOARD_WIDTH * BOARD_HEIGHT);
+
+	if(recv(socketServer, board, BOARD_WIDTH * BOARD_HEIGHT, 0) < 0)
+		showError("ERROR while reading board from the socket");
 }
 
 
@@ -39,7 +56,14 @@ void receiveBoard (int socketServer, tBoard board){
  */
 unsigned int receiveCode (int socketServer){
 
-	
+	unsigned int code;
+
+	if(recv(socketServer, &code, sizeof(code), 0) < 0){
+		showError("ERROR while reading code from the socket");
+		return -1;
+	}
+
+	return code;
 }
 
 /**
@@ -101,7 +125,8 @@ unsigned int readMove (){
  */
 void sendMoveToServer (int socketServer, unsigned int move){
 
-	
+	if(send(socketServer, &move, sizeof(move), 0) < 0)
+		showError("ERROR while writing move to the socket");
 }
 
 
@@ -112,6 +137,9 @@ int main(int argc, char *argv[]){
 	struct sockaddr_in server_address;	/** Server address structure */
 	char* serverIP;						/** Server IP */
     tString playerName;                    /** Name of the player */
+	tString rival1, rival2;
+	tString state_message;
+	tBoard board;
 
 		// Check arguments!
 		if (argc != 3){
@@ -134,17 +162,17 @@ int main(int argc, char *argv[]){
 			showError("ERROR while opening socket");
 
 		// Fill server address structure
-		serverAddress.sin_family = AF_INET;
-		serverAddress.sin_port = htons(port);
-		serverAddress.sin_addr.s_addr = inet_addr(serverIP);
+		server_address.sin_family = AF_INET;
+		server_address.sin_port = htons(port);
+		server_address.sin_addr.s_addr = inet_addr(serverIP);
 
 		// Connect with server
-		unsigned int addrLength = sizeof(serverAddress);
-		if(connect(socketfd, (struct sockaddr*) &serverAddress, addrLength) < 0)
+		unsigned int addrLength = sizeof(server_address);
+		if(connect(socketfd, (struct sockaddr*) &server_address, addrLength) < 0)
 			showError("ERROR while connecting with server");
 
 		printf("Connection established with server!\n");
-		
+
 		// Init player's name
 		do{
 			memset(playerName, 0, STRING_LENGTH);
@@ -155,6 +183,36 @@ int main(int argc, char *argv[]){
 			playerName[strlen(playerName)-1] = 0;
 
 		}while (strlen(playerName) <= 2);
+
+		sendMessageToServer(socketfd, playerName);
+
+		receiveMessageFromServer(socketfd, rival1);
+		receiveMessageFromServer(socketfd, rival2);
+		
+		printf("You are playing against %s and %s\n", rival1, rival2);
+
+		printf("Game starts!\n");
+
+		unsigned int code;
+		unsigned int column;
+
+
+		do{
+
+			receiveMessageFromServer(socketfd, state_message);
+			code = receiveCode(socketfd);
+			receiveBoard(socketfd, board);
+
+			printBoard(board, state_message);
+
+			if(code == TURN_MOVE){
+				column = readMove();
+				sendMoveToServer(socketfd, column);
+			}
+
+
+		}while(code == TURN_MOVE || code == TURN_WAIT);
+
 
 	// Close socket
 	close (socketfd);

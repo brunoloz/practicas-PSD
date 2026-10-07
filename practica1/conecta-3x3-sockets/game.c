@@ -21,6 +21,7 @@ void printBoard (tBoard board, char* message){
 
 		// Show message
 		printf("\n%s\n", message);
+		printf("\n");
 
 		// Print column numbers
 		for (i=0; i<BOARD_WIDTH; i++)
