@@ -122,6 +122,16 @@ int conecta3x3ns__register (struct soap *soap, conecta3x3ns__tMessage playerName
 	
 }
 
+int conecta3x3ns__getStatus (struct soap *soap, conecta3x3ns__tMessage playerName, int*code){
+
+
+}
+
+int conecta3x3ns__insertChip (struct soap *soap, conecta3x3ns__tMessage playerName, int id_game, int column, conecta3x3ns__tBlock *block){
+
+	
+}
+
 
 
 void *processRequest(void *soap){

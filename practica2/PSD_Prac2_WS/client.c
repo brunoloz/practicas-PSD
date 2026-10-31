@@ -81,10 +81,52 @@ int main(int argc, char **argv){
 		}
 
 		
+		playerName.msg = argv[2];
     
-    
-    
-    
+		if(isoap_call_conecta3x3ns__register(&soap, serverURL, "", playerName, &gameId) < 0){
+
+			showError("ERROR while registering player\n");
+
+		}
+
+		allocClearMessage(&soap, &playerName);
+		allocClearBlock(&soap, &gameStatus);
+
+		int isFinished = FALSE;
+
+		while(!isFinished){
+
+			if(soap_call_conecta3x3ns__getStatus(&soap, serverURL, "", playerName, &playerMove)){
+
+				showError("ERROR while receiving game state\n");
+
+			}
+
+			printBoard(gameStatus.board, "");
+
+			while(playerMove == TURN_MOVE){
+
+				int column = readMove();
+
+				if(soap_call_conecta3x3ns__insertChip(&soap, serverURL, "", playerName, gameId, column, &gameStatus) < 0){
+
+					showError("ERROR while inserting chip\n");
+
+				}
+
+				playerMove = gameStatus.code;
+
+				if(playerMove == GAMEOVER_WIN || playerMove == GAMEOVER_DRAW || playerMove == GAMEOVER_LOSE){
+					isFinished = TRUE;
+				}
+				else{
+					printBoard(gameStatus.board, "");
+				}
+
+
+			}
+
+		}
     
 
 		// Clean the environment

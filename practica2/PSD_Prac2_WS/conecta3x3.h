@@ -81,3 +81,9 @@ typedef struct tBlock{
 }conecta3x3ns__tBlock;
 
 int conecta3x3ns__register  	(conecta3x3ns__tMessage playerName, int* code);
+
+int conecta3x3ns__getStatus		(conecta3x3ns__tMessage playerName, int* code);
+
+int conecta3x3ns__insertChip	(conecta3x3ns__tMessage playerName, int id_game, int column, conecta3x3ns__tBlock* block);
+
+

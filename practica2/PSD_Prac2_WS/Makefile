@@ -11,10 +11,10 @@ soapC.c:
 	soapcpp2 -b -c conecta3x3.h
 
 client:
-	gcc $(SSL_FLAGS) -o client client.c soapC.c soapClient.c utils.c game.c -lgsoap $(SSL_LIBS) -L$(GSOAP_LIB) -I$(GSOAP_INCLUDE)
+	gcc $(SSL_FLAGS) -o client client.c soapC.c soapClient.c utils.c game.c -lgsoap -lpthread $(SSL_LIBS) -L$(GSOAP_LIB) -I$(GSOAP_INCLUDE)
 
 server:	
-	gcc $(SSL_FLAGS) -o server server.c soapC.c soapServer.c utils.c game.c -lgsoap $(SSL_LIBS) -L$(GSOAP_LIB) -I$(GSOAP_INCLUDE)
+	gcc $(SSL_FLAGS) -o server server.c soapC.c soapServer.c utils.c game.c -lgsoap -lpthread $(SSL_LIBS) -L$(GSOAP_LIB) -I$(GSOAP_INCLUDE)
 
 
 clean:	
