@@ -158,47 +158,51 @@ int conecta3x3ns__register (struct soap *soap, conecta3x3ns__tMessage playerName
 		}
 		else if(state == 0 || state == 1){ // gameEmpty or gameWaitingPlayer
 
+			if(playerName.msg != NULL){
 
-			if((games[i].player1.msg != NULL && strcmp(playerName.msg,games[i].player1.msg) == 0) || 
-				(games[i].player2.msg != NULL && strcmp(playerName.msg,games[i].player2.msg) == 0) ||
-				(games[i].player3.msg != NULL && strcmp(playerName.msg,games[i].player3.msg) == 0)){
+				if((games[i].num_players > 0 && strcmp(playerName.msg,games[i].player1.msg) == 0) || 
+				(games[i].num_players > 1 && strcmp(playerName.msg,games[i].player2.msg) == 0) ||
+				(games[i].num_players > 2 && strcmp(playerName.msg,games[i].player3.msg) == 0)){
 
-				*code = ERROR_NAME_REPEATED;
-				pthread_mutex_unlock(&games[i].m);
-				return SOAP_OK;
+					*code = ERROR_NAME_REPEATED;
+					pthread_mutex_unlock(&games[i].m);
+					return SOAP_OK;
 
+				}
+				else{
+
+					hayHueco = TRUE;
+
+					if(games[i].num_players == 0){
+						strcpy(games[i].player1.msg,playerName.msg);
+						games[i].player1.__size = playerName.__size;
+					}
+					else if(games[i].num_players == 1){
+						strcpy(games[i].player2.msg,playerName.msg);
+						games[i].player2.__size = playerName.__size;
+					}
+					else if(games[i].num_players == 2){
+						strcpy(games[i].player3.msg,playerName.msg);
+						games[i].player2.__size = playerName.__size;
+					}
+
+					games[i].num_players++;
+
+					if(games[i].num_players == 1 || games[i].num_players == 2) games[i].state = 1; //gameWaitingPlayer
+
+					if(games[i].num_players == 3){
+						games[i].state = 2; //gameReady
+						initBoard(games[i].board);
+						games[i].currentPlayer = calculateRandomPlayer();
+					}
+
+					*code = i;
+					pthread_mutex_unlock(&games[i].m);
+					return SOAP_OK;
+				}
+				
 			}
-			else{
-
-				hayHueco = TRUE;
-
-				if(games[i].num_players == 0){
-					strcpy(games[i].player1.msg,playerName.msg);
-					games[i].player1.__size = playerName.__size;
-				}
-				else if(games[i].num_players == 1){
-					strcpy(games[i].player2.msg,playerName.msg);
-					games[i].player2.__size = playerName.__size;
-				}
-				else if(games[i].num_players == 2){
-					strcpy(games[i].player2.msg,playerName.msg);
-					games[i].player2.__size = playerName.__size;
-				}
-
-				games[i].num_players++;
-
-				if(games[i].num_players == 1 || games[i].num_players == 2) games[i].state = 1; //gameWaitingPlayer
-
-				if(games[i].num_players == 3){
-					games[i].state = 2; //gameReady
-					initBoard(games[i].board);
-					games[i].currentPlayer = calculateRandomPlayer();
-				}
-
-				*code = i;
-				pthread_mutex_unlock(&games[i].m);
-				return SOAP_OK;
-			}
+			
 
 		}
 	}
