@@ -84,6 +84,11 @@ void initServerStructures (struct soap *soap){
 	// Init each game
 	for (int i=0; i<MAX_GAMES; i++){
 
+		pthread_mutex_init(&games[i].m, NULL);
+		pthread_cond_init(&games[i].cond, NULL);
+
+		games[i].state = 0;
+		games[i].num_players = 0;
 	
 	}
 }
@@ -134,26 +139,25 @@ int conecta3x3ns__register (struct soap *soap, conecta3x3ns__tMessage playerName
 
 	tGameState game_state;
 
-	for(int i = 0; i < MAX_GAMES - 1; i++){
+	for(int i = 0; i < MAX_GAMES; i++){
 
-		pthread_mutex_t m = games[i].m;
 
-		pthread_mutex_lock(&m);
+		pthread_mutex_lock(&games[i].m);
 
 		tGameState state = games[i].state;
 
 		if(state == 2){ //gameReady
 
-			pthread_mutex_unlock(&m);
+			pthread_mutex_unlock(&games[i].m);
 
 		}
 		else if(state == 0 || state == 1){ // gameEmpty or gameWaitingPlayer
 
 
-			if(playerName.msg == games[i].player1.msg || playerName.msg == games[i].player2.msg || playerName.msg == games[i].player3.msg){
+			if((strcmp(playerName.msg,games[i].player1.msg) == 0) || (strcmp(playerName.msg,games[i].player2.msg) == 0)  ||(strcmp(playerName.msg,games[i].player3.msg) == 0) ){
 
 				*code = ERROR_NAME_REPEATED;
-				pthread_mutex_unlock(&m);
+				pthread_mutex_unlock(&games[i].m);
 				return SOAP_OK;
 
 			}
@@ -182,7 +186,7 @@ int conecta3x3ns__register (struct soap *soap, conecta3x3ns__tMessage playerName
 				}
 
 				*code = i;
-				pthread_mutex_unlock(&m);
+				pthread_mutex_unlock(&games[i].m);
 				return SOAP_OK;
 			}
 
@@ -217,7 +221,7 @@ void *processRequest(void *soap){
 	pthread_detach(pthread_self());
 
 	if (DEBUG_SERVER)
-		printf ("Processing a new request...");
+		printf ("Processing a new request...\n");
 
 	soap_serve((struct soap*)soap);
 	soap_destroy((struct soap*)soap);
