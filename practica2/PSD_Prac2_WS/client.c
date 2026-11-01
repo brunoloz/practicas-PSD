@@ -65,6 +65,7 @@ int main(int argc, char **argv){
 	conecta3x3ns__tBlock gameStatus;	/** Game status */
 	unsigned int playerMove;			/** Player move */
 	int gameId;						/** Return code from server */
+	int ret_soapcall;
 
 
 		// Init gSOAP environment
@@ -82,12 +83,16 @@ int main(int argc, char **argv){
 
 		
 		playerName.msg = argv[2];
-    
-		if(isoap_call_conecta3x3ns__register(&soap, serverURL, "", playerName, &gameId) < 0){
 
+		ret_soapcall = soap_call_conecta3x3ns__register(&soap, serverURL, "", playerName, &gameId);
+    
+		if(ret_soapcall < 0)
 			showError("ERROR while registering player\n");
 
-		}
+		if(ret_soapcall == SOAP_OK)
+			printf("Player %s connected successfully in game %d", playerName.msg, gameId);
+
+		
 
 		allocClearMessage(&soap, &playerName);
 		allocClearBlock(&soap, &gameStatus);
@@ -96,23 +101,22 @@ int main(int argc, char **argv){
 
 		while(!isFinished){
 
-			if(soap_call_conecta3x3ns__getStatus(&soap, serverURL, "", playerName, &playerMove)){
+			ret_soapcall = soap_call_conecta3x3ns__getStatus(&soap, serverURL, "", playerName, &playerMove);
 
+			if(ret_soapcall < 0)
 				showError("ERROR while receiving game state\n");
 
-			}
-
-			printBoard(gameStatus.board, "");
+			if(ret_soapcall == SOAP_OK)
+				printBoard(gameStatus.board, "");
 
 			while(playerMove == TURN_MOVE){
 
 				int column = readMove();
 
-				if(soap_call_conecta3x3ns__insertChip(&soap, serverURL, "", playerName, gameId, column, &gameStatus) < 0){
+				ret_soapcall = soap_call_conecta3x3ns__insertChip(&soap, serverURL, "", playerName, gameId, column, &gameStatus);
 
+				if(ret_soapcall < 0)
 					showError("ERROR while inserting chip\n");
-
-				}
 
 				playerMove = gameStatus.code;
 

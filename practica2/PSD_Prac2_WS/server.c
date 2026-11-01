@@ -17,9 +17,15 @@ typedef enum {gameEmpty, gameWaitingPlayer, gameReady} tGameState;
  */
 typedef struct game{
 
-    
-    
-    
+    pthread_mutex_t m;
+	pthread_cond_t cond;
+	conecta3x3ns__tMessage player1;
+	conecta3x3ns__tMessage player2;
+	conecta3x3ns__tMessage player3;
+	tGameState state;
+	xsd__string board;
+	conecta3x3ns__tPlayer currentPlayer;
+	int num_players;
     
 }tGame;
 
@@ -89,6 +95,11 @@ conecta3x3ns__tPlayer calculateNextPlayer (conecta3x3ns__tPlayer currentPlayer){
 
 conecta3x3ns__tPlayer calculateRandomPlayer (){
 
+	srand((unsigned int)time(NULL));
+
+	conecta3x3ns__tPlayer player = rand() % 3;
+
+	return player;
 	
 }
 
@@ -119,7 +130,73 @@ void copyGameStatusStructure (conecta3x3ns__tBlock* status, char* message, char*
 
 int conecta3x3ns__register (struct soap *soap, conecta3x3ns__tMessage playerName, int* code){
 
-	
+	int hayHueco = FALSE;
+
+	tGameState game_state;
+
+	for(int i = 0; i < MAX_GAMES - 1; i++){
+
+		pthread_mutex_t m = games[i].m;
+
+		pthread_mutex_lock(&m);
+
+		tGameState state = games[i].state;
+
+		if(state == 2){ //gameReady
+
+			pthread_mutex_unlock(&m);
+
+		}
+		else if(state == 0 || state == 1){ // gameEmpty or gameWaitingPlayer
+
+
+			if(playerName.msg == games[i].player1.msg || playerName.msg == games[i].player2.msg || playerName.msg == games[i].player3.msg){
+
+				*code = ERROR_NAME_REPEATED;
+				pthread_mutex_unlock(&m);
+				return SOAP_OK;
+
+			}
+			else{
+
+				hayHueco = TRUE;
+
+				if(games[i].num_players == 0){
+					games[i].player1 = playerName;
+				}
+				else if(games[i].num_players == 1){
+					games[i].player2 = playerName;
+				}
+				else if(games[i].num_players == 2){
+					games[i].player3 = playerName;
+				}
+
+				games[i].num_players++;
+
+				if(games[i].num_players == 1 || games[i].num_players == 2) games[i].state = 1; //gameWaitingPlayer
+
+				if(games[i].num_players == 3){
+					games[i].state = 2; //gameReady
+					initBoard(games[i].board);
+					games[i].currentPlayer = calculateRandomPlayer();
+				}
+
+				*code = i;
+				pthread_mutex_unlock(&m);
+				return SOAP_OK;
+			}
+
+		}
+	}
+
+	if(!hayHueco){
+
+		*code = ERROR_SERVER_FULL;
+
+	}
+
+	return SOAP_OK;
+
 }
 
 int conecta3x3ns__getStatus (struct soap *soap, conecta3x3ns__tMessage playerName, int*code){
@@ -131,6 +208,7 @@ int conecta3x3ns__insertChip (struct soap *soap, conecta3x3ns__tMessage playerNa
 
 	
 }
+
 
 
 
