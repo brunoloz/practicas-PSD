@@ -87,6 +87,11 @@ void initServerStructures (struct soap *soap){
 		pthread_mutex_init(&games[i].m, NULL);
 		pthread_cond_init(&games[i].cond, NULL);
 
+		games[i].board = (char*) malloc(BOARD_HEIGHT * BOARD_WIDTH + 1);
+		games[i].player1.msg = (char*) malloc(STRING_LENGTH);
+		games[i].player2.msg = (char*) malloc(STRING_LENGTH);
+		games[i].player3.msg = (char*) malloc(STRING_LENGTH);
+
 		games[i].state = 0;
 		games[i].num_players = 0;
 	
@@ -154,7 +159,9 @@ int conecta3x3ns__register (struct soap *soap, conecta3x3ns__tMessage playerName
 		else if(state == 0 || state == 1){ // gameEmpty or gameWaitingPlayer
 
 
-			if((strcmp(playerName.msg,games[i].player1.msg) == 0) || (strcmp(playerName.msg,games[i].player2.msg) == 0)  ||(strcmp(playerName.msg,games[i].player3.msg) == 0) ){
+			if((games[i].player1.msg != NULL && strcmp(playerName.msg,games[i].player1.msg) == 0) || 
+				(games[i].player2.msg != NULL && strcmp(playerName.msg,games[i].player2.msg) == 0) ||
+				(games[i].player3.msg != NULL && strcmp(playerName.msg,games[i].player3.msg) == 0)){
 
 				*code = ERROR_NAME_REPEATED;
 				pthread_mutex_unlock(&games[i].m);
@@ -166,13 +173,16 @@ int conecta3x3ns__register (struct soap *soap, conecta3x3ns__tMessage playerName
 				hayHueco = TRUE;
 
 				if(games[i].num_players == 0){
-					games[i].player1 = playerName;
+					strcpy(games[i].player1.msg,playerName.msg);
+					games[i].player1.__size = playerName.__size;
 				}
 				else if(games[i].num_players == 1){
-					games[i].player2 = playerName;
+					strcpy(games[i].player2.msg,playerName.msg);
+					games[i].player2.__size = playerName.__size;
 				}
 				else if(games[i].num_players == 2){
-					games[i].player3 = playerName;
+					strcpy(games[i].player2.msg,playerName.msg);
+					games[i].player2.__size = playerName.__size;
 				}
 
 				games[i].num_players++;
