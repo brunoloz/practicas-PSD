@@ -26,6 +26,7 @@ typedef struct game{
 	xsd__string board;
 	conecta3x3ns__tPlayer currentPlayer;
 	int num_players;
+	int isVictory;
     
 }tGame;
 
@@ -94,6 +95,7 @@ void initServerStructures (struct soap *soap){
 
 		games[i].state = 0;
 		games[i].num_players = 0;
+		games[i].isVictory = FALSE;
 	
 	}
 }
@@ -257,10 +259,22 @@ int conecta3x3ns__getStatus (struct soap *soap, conecta3x3ns__tMessage playerNam
 		turno = 2;
 
 
-	while(turno != games[gameId].currentPlayer) 
+	while(turno != games[gameId].currentPlayer && games[gameId].state != gameEmpty) 
 		pthread_cond_wait(&games[gameId].cond, &games[gameId].m);
 
-	copyGameStatusStructure(block, " ", games[gameId].board, TURN_MOVE);
+	if(games[gameId].state == gameEmpty){
+
+		if(games[gameId].isVictory)
+			copyGameStatusStructure(block, " ", games[gameId].board, GAMEOVER_LOSE);
+		else
+			copyGameStatusStructure(block, " ", games[gameId].board, GAMEOVER_DRAW);
+
+	}
+	else{
+
+		copyGameStatusStructure(block, " ", games[gameId].board, TURN_MOVE);
+
+	}
 
 	pthread_mutex_unlock(&games[gameId].m);
 
@@ -297,7 +311,10 @@ int conecta3x3ns__insertChip (struct soap *soap, conecta3x3ns__tMessage playerNa
 
 	if(checkWinner(games[gameId].board, turno)){
 
+		games[gameId].state = gameEmpty;
+		games[gameId].isVictory = TRUE;
 		copyGameStatusStructure(block, " ", games[gameId].board, GAMEOVER_WIN);
+		pthread_cond_broadcast(&games[gameId].cond);
 		pthread_mutex_unlock(&games[gameId].m);
 		return SOAP_OK;
 
@@ -306,7 +323,9 @@ int conecta3x3ns__insertChip (struct soap *soap, conecta3x3ns__tMessage playerNa
 
 		if(isBoardFull(games[gameId].board)){
 
+			games[gameId].state = gameEmpty;
 			copyGameStatusStructure(block, " ", games[gameId].board, GAMEOVER_DRAW);
+			pthread_cond_broadcast(&games[gameId].cond);
 			pthread_mutex_unlock(&games[gameId].m);
 			return SOAP_OK;			
 

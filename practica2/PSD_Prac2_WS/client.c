@@ -76,8 +76,8 @@ int main(int argc, char **argv){
 
 		
 		// Check arguments
-		if (argc !=2) {
-			printf("Usage: %s http://server:port\n",argv[0]);
+		if (argc < 3) {
+			printf("Usage: %s http://server:port\n playerName",argv[0]);
 			exit(0);
 		}
 
@@ -90,7 +90,7 @@ int main(int argc, char **argv){
 			showError("ERROR while registering player\n");
 
 		if(ret_soapcall == SOAP_OK)
-			printf("Player %s connected successfully in game %d", playerName.msg, gameId);
+			printf("Player %s connected successfully in game %d\n", playerName.msg, gameId);
 
 		
 
