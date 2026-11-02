@@ -268,9 +268,62 @@ int conecta3x3ns__getStatus (struct soap *soap, conecta3x3ns__tMessage playerNam
 
 }
 
-int conecta3x3ns__insertChip (struct soap *soap, conecta3x3ns__tMessage playerName, int id_game, int column, conecta3x3ns__tBlock *block){
+int conecta3x3ns__insertChip (struct soap *soap, conecta3x3ns__tMessage playerName, int gameId, int column, conecta3x3ns__tBlock *block){
 
-	
+	pthread_mutex_lock(&games[gameId].m);
+
+	if(strcmp(playerName.msg, games[gameId].player1.msg) != 0 && 	//Si el jugador NO pertenece a la partida
+		strcmp(playerName.msg, games[gameId].player2.msg) != 0 && 
+		strcmp(playerName.msg, games[gameId].player3.msg) != 0){
+
+		copyGameStatusStructure (block, " ", games[gameId].board, ERROR_PLAYER_NOT_FOUND);
+		pthread_mutex_unlock(&games[gameId].m);
+
+		return SOAP_OK;
+
+	}
+
+	//¿Quién tiene el turno?
+	conecta3x3ns__tPlayer turno;
+
+	if(strcmp(playerName.msg, games[gameId].player1.msg) == 0)
+		turno = 0;
+	else if(strcmp(playerName.msg, games[gameId].player2.msg) == 0)
+		turno = 1;
+	else if(strcmp(playerName.msg, games[gameId].player3.msg) == 0)
+		turno = 2;
+
+	insertChip(games[gameId].board, turno, column);
+
+	if(checkWinner(games[gameId].board, turno)){
+
+		copyGameStatusStructure(block, " ", games[gameId].board, GAMEOVER_WIN);
+		pthread_mutex_unlock(&games[gameId].m);
+		return SOAP_OK;
+
+	}
+	else{
+
+		if(isBoardFull(games[gameId].board)){
+
+			copyGameStatusStructure(block, " ", games[gameId].board, GAMEOVER_DRAW);
+			pthread_mutex_unlock(&games[gameId].m);
+			return SOAP_OK;			
+
+		}
+		else{
+
+			copyGameStatusStructure(block, " ", games[gameId].board, TURN_WAIT);
+			games[gameId].currentPlayer = calculateNextPlayer(turno);
+
+			pthread_cond_broadcast(&games[gameId].cond);
+			pthread_mutex_unlock(&games[gameId].m);
+			return SOAP_OK;	
+
+		}
+
+	}
+
 }
 
 
