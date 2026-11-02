@@ -100,7 +100,17 @@ void initServerStructures (struct soap *soap){
 
 conecta3x3ns__tPlayer calculateNextPlayer (conecta3x3ns__tPlayer currentPlayer){
 
-	
+	conecta3x3ns__tPlayer nextPlayer;
+
+	if(currentPlayer == 0) //player1
+		nextPlayer = 1;
+	else if(currentPlayer == 1) //player2
+		nextPlayer = 2;
+	else if(currentPlayer == 2) //player3
+		nextPlayer = 0;
+
+	return nextPlayer;
+
 }
 
 conecta3x3ns__tPlayer calculateRandomPlayer (){
@@ -115,7 +125,11 @@ conecta3x3ns__tPlayer calculateRandomPlayer (){
 
 int searchEmptyGame (){
 
-   
+   for(int i = 0; i < MAX_GAMES; i++){
+
+	   if(games[i].num_players == 0) return i;
+
+   }
 }
 
 void copyGameStatusStructure (conecta3x3ns__tBlock* status, char* message, char* board, int newCode){
@@ -160,7 +174,7 @@ int conecta3x3ns__register (struct soap *soap, conecta3x3ns__tMessage playerName
 
 			if(playerName.msg != NULL){
 
-				if((games[i].num_players > 0 && strcmp(playerName.msg,games[i].player1.msg) == 0) || 
+				if((games[i].num_players > 0 && strcmp(playerName.msg,games[i].player1.msg) == 0) || //Si el nombre está repetido
 				(games[i].num_players > 1 && strcmp(playerName.msg,games[i].player2.msg) == 0) ||
 				(games[i].num_players > 2 && strcmp(playerName.msg,games[i].player3.msg) == 0)){
 
@@ -183,7 +197,7 @@ int conecta3x3ns__register (struct soap *soap, conecta3x3ns__tMessage playerName
 					}
 					else if(games[i].num_players == 2){
 						strcpy(games[i].player3.msg,playerName.msg);
-						games[i].player2.__size = playerName.__size;
+						games[i].player3.__size = playerName.__size;
 					}
 
 					games[i].num_players++;
@@ -217,8 +231,40 @@ int conecta3x3ns__register (struct soap *soap, conecta3x3ns__tMessage playerName
 
 }
 
-int conecta3x3ns__getStatus (struct soap *soap, conecta3x3ns__tMessage playerName, int*code){
+int conecta3x3ns__getStatus (struct soap *soap, conecta3x3ns__tMessage playerName, int gameId, conecta3x3ns__tBlock *block){
 
+	pthread_mutex_lock(&games[gameId].m);
+
+	if(strcmp(playerName.msg, games[gameId].player1.msg) != 0 && 	//Si el jugador NO pertenece a la partida
+		strcmp(playerName.msg, games[gameId].player2.msg) != 0 && 
+		strcmp(playerName.msg, games[gameId].player3.msg) != 0){
+
+		copyGameStatusStructure (block, " ", games[gameId].board, ERROR_PLAYER_NOT_FOUND);
+		pthread_mutex_unlock(&games[gameId].m);
+
+		return SOAP_OK;
+
+	}
+
+	//¿Quién tiene el turno?
+	conecta3x3ns__tPlayer turno;
+
+	if(strcmp(playerName.msg, games[gameId].player1.msg) == 0)
+		turno = 0;
+	else if(strcmp(playerName.msg, games[gameId].player2.msg) == 0)
+		turno = 1;
+	else if(strcmp(playerName.msg, games[gameId].player3.msg) == 0)
+		turno = 2;
+
+
+	while(turno != games[gameId].currentPlayer) 
+		pthread_cond_wait(&games[gameId].cond, &games[gameId].m);
+
+	copyGameStatusStructure(block, " ", games[gameId].board, TURN_MOVE);
+
+	pthread_mutex_unlock(&games[gameId].m);
+
+	return SOAP_OK;
 
 }
 

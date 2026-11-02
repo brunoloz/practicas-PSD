@@ -101,7 +101,9 @@ int main(int argc, char **argv){
 
 		while(!isFinished){
 
-			ret_soapcall = soap_call_conecta3x3ns__getStatus(&soap, serverURL, "", playerName, &playerMove);
+			ret_soapcall = soap_call_conecta3x3ns__getStatus(&soap, serverURL, "", playerName, gameId, &gameStatus);
+
+			playerMove = gameStatus.code;
 
 			if(ret_soapcall < 0)
 				showError("ERROR while receiving game state\n");

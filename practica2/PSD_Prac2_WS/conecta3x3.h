@@ -13,6 +13,8 @@
 /** Server is full. No more games are allowed */
 #define ERROR_SERVER_FULL -2
 
+#define ERROR_PLAYER_NOT_FOUND -3
+
 /** Code for performing a move */
 #define TURN_MOVE 70001
 
@@ -82,7 +84,7 @@ typedef struct tBlock{
 
 int conecta3x3ns__register  	(conecta3x3ns__tMessage playerName, int* code);
 
-int conecta3x3ns__getStatus		(conecta3x3ns__tMessage playerName, int* code);
+int conecta3x3ns__getStatus		(conecta3x3ns__tMessage playerName, int id_game, conecta3x3ns__tBlock* block);
 
 int conecta3x3ns__insertChip	(conecta3x3ns__tMessage playerName, int id_game, int column, conecta3x3ns__tBlock* block);
 
