@@ -81,20 +81,18 @@ int main(int argc, char **argv){
 			exit(0);
 		}
 
+		allocClearMessage(&soap, &playerName);
+		allocClearBlock(&soap, &gameStatus);
 		
 		playerName.msg = argv[2];
-		playerName.__size = strlen(argv[2]);
+		playerName.__size = strlen(argv[2]) + 1;
 
 		ret_soapcall = soap_call_conecta3x3ns__register(&soap, serverURL, "", playerName, &gameId);
     
-		if(ret_soapcall < 0)
+		if(ret_soapcall < 0 || gameId == ERROR_NAME_REPEATED)
 			showError("ERROR while registering player\n");
 
-		if(ret_soapcall == SOAP_OK)
-			printf("Player %s connected successfully in game %d\n", playerName.msg, gameId + 1);
-
-		allocClearMessage(&soap, &playerName);
-		allocClearBlock(&soap, &gameStatus);
+		printf("Player %s connected successfully in game %d\n", playerName.msg, gameId + 1);
 
 		int isFinished = FALSE;
 
@@ -102,13 +100,22 @@ int main(int argc, char **argv){
 
 			ret_soapcall = soap_call_conecta3x3ns__getStatus(&soap, serverURL, "", playerName, gameId, &gameStatus);
 
-			playerMove = gameStatus.code;
-
 			if(ret_soapcall < 0)
 				showError("ERROR while receiving game state\n");
 
-			if(ret_soapcall == SOAP_OK)
-				printBoard(gameStatus.board, "");
+			playerMove = gameStatus.code;
+
+			if(playerMove == TURN_MOVE){
+				printBoard(gameStatus.board, "Its your turn! Please move.");
+			}
+			else if(playerMove == TURN_WAIT){
+				printBoard(gameStatus.board, "Your rival is thinking... please, wait!");
+			}
+
+
+			if(playerMove == GAMEOVER_WIN || playerMove == GAMEOVER_DRAW || playerMove == GAMEOVER_LOSE){
+				isFinished = TRUE;
+			}
 
 			while(playerMove == TURN_MOVE){
 
@@ -121,13 +128,25 @@ int main(int argc, char **argv){
 
 				playerMove = gameStatus.code;
 
-				if(playerMove == GAMEOVER_WIN || playerMove == GAMEOVER_DRAW || playerMove == GAMEOVER_LOSE){
-					isFinished = TRUE;
-				}
-				else{
-					printBoard(gameStatus.board, "");
-				}
 
+				if(playerMove == GAMEOVER_WIN){
+					isFinished = TRUE;
+					printBoard(gameStatus.board, "Congratulations! You have won the game!");
+				}
+				else if(playerMove == GAMEOVER_DRAW){
+					isFinished = TRUE;
+					printBoard(gameStatus.board, "Draw! None won the game!");
+				}
+				else if(playerMove == GAMEOVER_LOSE){
+					isFinished = TRUE;
+					printBoard(gameStatus.board, "Sorry, try again! You have lost the game!");
+				}
+				else if(playerMove == TURN_MOVE){
+					printBoard(gameStatus.board, "Its your turn! Please move.");
+				}
+				else if(playerMove == TURN_WAIT){
+					printBoard(gameStatus.board, "Your rival is thinking... please, wait!");
+				}
 
 			}
 

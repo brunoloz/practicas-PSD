@@ -82,6 +82,8 @@ void initServerStructures (struct soap *soap){
 	// Init seed
 	srand (time(NULL));
 
+	int turno = 0;
+
 	// Init each game
 	for (int i=0; i<MAX_GAMES; i++){
 
@@ -96,8 +98,16 @@ void initServerStructures (struct soap *soap){
 		games[i].state = 0;
 		games[i].num_players = 0;
 		games[i].isVictory = FALSE;
+
+		initBoard(games[i].board);
+		games[i].currentPlayer = calculateRandomPlayer();
+
+		turno = games[i].currentPlayer;
 	
 	}
+
+	printf("Player %d starts playing!\n", turno + 1);
+
 }
 
 conecta3x3ns__tPlayer calculateNextPlayer (conecta3x3ns__tPlayer currentPlayer){
@@ -167,12 +177,12 @@ int conecta3x3ns__register (struct soap *soap, conecta3x3ns__tMessage playerName
 
 		tGameState state = games[i].state;
 
-		if(state == 2){ //gameReady
+		if(state == gameReady){ 
 
 			pthread_mutex_unlock(&games[i].m);
 
 		}
-		else if(state == 0 || state == 1){ // gameEmpty or gameWaitingPlayer
+		else if(state == gameEmpty || state == gameWaitingPlayer){
 
 			if(playerName.msg != NULL){
 
@@ -204,12 +214,11 @@ int conecta3x3ns__register (struct soap *soap, conecta3x3ns__tMessage playerName
 
 					games[i].num_players++;
 
-					if(games[i].num_players == 1 || games[i].num_players == 2) games[i].state = 1; //gameWaitingPlayer
-
 					if(games[i].num_players == 3){
-						games[i].state = 2; //gameReady
-						initBoard(games[i].board);
-						games[i].currentPlayer = calculateRandomPlayer();
+						games[i].state = gameReady;
+					}
+					else{
+						games[i].state = gameWaitingPlayer;
 					}
 
 					*code = i;
@@ -296,8 +305,10 @@ int conecta3x3ns__insertChip (struct soap *soap, conecta3x3ns__tMessage playerNa
 		strcmp(playerName.msg, games[gameId].player2.msg) != 0 && 
 		strcmp(playerName.msg, games[gameId].player3.msg) != 0){
 
-		copyGameStatusStructure (block, " ", games[gameId].board, ERROR_PLAYER_NOT_FOUND);
+		copyGameStatusStructure (block, "El jugador no pertenece a la partida.\n", games[gameId].board, ERROR_PLAYER_NOT_FOUND);
 		pthread_mutex_unlock(&games[gameId].m);
+
+		printf("%s no pertenece a la partida\n", playerName.msg);
 
 		return SOAP_OK;
 
@@ -340,6 +351,8 @@ int conecta3x3ns__insertChip (struct soap *soap, conecta3x3ns__tMessage playerNa
 
 			copyGameStatusStructure(block, " ", games[gameId].board, TURN_WAIT);
 			games[gameId].currentPlayer = calculateNextPlayer(turno);
+
+			printf("He insertado la ficha correctamente\n");
 
 			pthread_cond_broadcast(&games[gameId].cond);
 			pthread_mutex_unlock(&games[gameId].m);
