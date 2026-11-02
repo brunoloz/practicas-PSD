@@ -237,6 +237,9 @@ int conecta3x3ns__getStatus (struct soap *soap, conecta3x3ns__tMessage playerNam
 
 	pthread_mutex_lock(&games[gameId].m);
 
+	block->msgStruct.msg = (char*)soap_malloc(soap, STRING_LENGTH);
+	block->board = (char*)soap_malloc(soap, BOARD_WIDTH*BOARD_HEIGHT + 1);
+
 	if(strcmp(playerName.msg, games[gameId].player1.msg) != 0 && 	//Si el jugador NO pertenece a la partida
 		strcmp(playerName.msg, games[gameId].player2.msg) != 0 && 
 		strcmp(playerName.msg, games[gameId].player3.msg) != 0){
@@ -285,6 +288,9 @@ int conecta3x3ns__getStatus (struct soap *soap, conecta3x3ns__tMessage playerNam
 int conecta3x3ns__insertChip (struct soap *soap, conecta3x3ns__tMessage playerName, int gameId, int column, conecta3x3ns__tBlock *block){
 
 	pthread_mutex_lock(&games[gameId].m);
+
+	block->msgStruct.msg = (char*)soap_malloc(soap, STRING_LENGTH);
+	block->board = (char*)soap_malloc(soap, BOARD_WIDTH*BOARD_HEIGHT + 1);
 
 	if(strcmp(playerName.msg, games[gameId].player1.msg) != 0 && 	//Si el jugador NO pertenece a la partida
 		strcmp(playerName.msg, games[gameId].player2.msg) != 0 && 

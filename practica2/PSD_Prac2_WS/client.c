@@ -83,6 +83,7 @@ int main(int argc, char **argv){
 
 		
 		playerName.msg = argv[2];
+		playerName.__size = strlen(argv[2]);
 
 		ret_soapcall = soap_call_conecta3x3ns__register(&soap, serverURL, "", playerName, &gameId);
     
@@ -90,9 +91,7 @@ int main(int argc, char **argv){
 			showError("ERROR while registering player\n");
 
 		if(ret_soapcall == SOAP_OK)
-			printf("Player %s connected successfully in game %d\n", playerName.msg, gameId);
-
-		
+			printf("Player %s connected successfully in game %d\n", playerName.msg, gameId + 1);
 
 		allocClearMessage(&soap, &playerName);
 		allocClearBlock(&soap, &gameStatus);
