@@ -111,9 +111,19 @@ int main(int argc, char **argv){
 			else if(playerMove == TURN_WAIT){
 				printBoard(gameStatus.board, "Your rival is thinking... please, wait!");
 			}
-
-
-			if(playerMove == GAMEOVER_WIN || playerMove == GAMEOVER_DRAW || playerMove == GAMEOVER_LOSE){
+			else if(playerMove == GAMEOVER_WIN){
+				isFinished = TRUE;
+				printBoard(gameStatus.board, "Congratulations! You have won the game!");
+			}
+			else if(playerMove == GAMEOVER_DRAW){
+				isFinished = TRUE;
+				printBoard(gameStatus.board, "Draw! None won the game!");
+			}
+			else if(playerMove == GAMEOVER_LOSE){
+				isFinished = TRUE;
+				printBoard(gameStatus.board, "Sorry, try again! You have lost the game!");
+			}
+			else{
 				isFinished = TRUE;
 			}
 
