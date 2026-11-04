@@ -148,7 +148,7 @@ void copyGameStatusStructure (conecta3x3ns__tBlock* status, char* message, char*
 
 	// Copy the message
 	strcpy ((status->msgStruct).msg, message);
-	(status->msgStruct).__size = strlen ((status->msgStruct).msg);
+	(status->msgStruct).__size = strlen ((status->msgStruct).msg) + 1;
 
 	// Copy the board, only if it is not NULL
 	if (board == NULL){
@@ -247,13 +247,17 @@ int conecta3x3ns__getStatus (struct soap *soap, conecta3x3ns__tMessage playerNam
 	pthread_mutex_lock(&games[gameId].m);
 
 	block->msgStruct.msg = (char*)soap_malloc(soap, STRING_LENGTH);
+	memset(block->msgStruct.msg, 0,STRING_LENGTH);
+
 	block->board = (char*)soap_malloc(soap, BOARD_WIDTH*BOARD_HEIGHT + 1);
+	memset(block->board, 0,BOARD_WIDTH*BOARD_HEIGHT + 1);
+
 
 	if(strcmp(playerName.msg, games[gameId].player1.msg) != 0 && 	//Si el jugador NO pertenece a la partida
 		strcmp(playerName.msg, games[gameId].player2.msg) != 0 && 
 		strcmp(playerName.msg, games[gameId].player3.msg) != 0){
 
-		copyGameStatusStructure (block, " ", games[gameId].board, ERROR_PLAYER_NOT_FOUND);
+		copyGameStatusStructure (block, "Player not found in the game\n", games[gameId].board, ERROR_PLAYER_NOT_FOUND);
 		pthread_mutex_unlock(&games[gameId].m);
 
 		return SOAP_OK;
@@ -277,14 +281,14 @@ int conecta3x3ns__getStatus (struct soap *soap, conecta3x3ns__tMessage playerNam
 	if(games[gameId].state == gameEmpty){
 
 		if(games[gameId].isVictory)
-			copyGameStatusStructure(block, " ", games[gameId].board, GAMEOVER_LOSE);
+			copyGameStatusStructure(block, "Sorry, try again! You have lost the game!\n", games[gameId].board, GAMEOVER_LOSE);
 		else
-			copyGameStatusStructure(block, " ", games[gameId].board, GAMEOVER_DRAW);
+			copyGameStatusStructure(block, "Draw! None won the game!\n", games[gameId].board, GAMEOVER_DRAW);
 
 	}
 	else{
 
-		copyGameStatusStructure(block, " ", games[gameId].board, TURN_MOVE);
+		copyGameStatusStructure(block, "Its your turn! Please move.\n", games[gameId].board, TURN_MOVE);
 
 	}
 
@@ -299,16 +303,19 @@ int conecta3x3ns__insertChip (struct soap *soap, conecta3x3ns__tMessage playerNa
 	pthread_mutex_lock(&games[gameId].m);
 
 	block->msgStruct.msg = (char*)soap_malloc(soap, STRING_LENGTH);
+	memset(block->msgStruct.msg, 0,STRING_LENGTH);
+
 	block->board = (char*)soap_malloc(soap, BOARD_WIDTH*BOARD_HEIGHT + 1);
+	memset(block->board, 0,BOARD_WIDTH*BOARD_HEIGHT + 1);
 
 	if(strcmp(playerName.msg, games[gameId].player1.msg) != 0 && 	//Si el jugador NO pertenece a la partida
 		strcmp(playerName.msg, games[gameId].player2.msg) != 0 && 
 		strcmp(playerName.msg, games[gameId].player3.msg) != 0){
 
-		copyGameStatusStructure (block, "El jugador no pertenece a la partida.\n", games[gameId].board, ERROR_PLAYER_NOT_FOUND);
+		copyGameStatusStructure (block, "This player is not part of this game.\n", games[gameId].board, ERROR_PLAYER_NOT_FOUND);
 		pthread_mutex_unlock(&games[gameId].m);
 
-		printf("%s no pertenece a la partida\n", playerName.msg);
+		printf("%s is not part of this game\n", playerName.msg);
 
 		return SOAP_OK;
 
@@ -324,13 +331,21 @@ int conecta3x3ns__insertChip (struct soap *soap, conecta3x3ns__tMessage playerNa
 	else if(strcmp(playerName.msg, games[gameId].player3.msg) == 0)
 		turno = 2;
 
+	conecta3x3ns__tMove move = checkMove(games[gameId].board, column);
+
+	if(move == fullColumn_move){
+		copyGameStatusStructure (block, "No valid movement. This column is full.\n", games[gameId].board, TURN_MOVE);
+		pthread_mutex_unlock(&games[gameId].m);
+		return SOAP_OK;
+	}
+
 	insertChip(games[gameId].board, turno, column);
 
 	if(checkWinner(games[gameId].board, turno)){
 
 		games[gameId].state = gameEmpty;
 		games[gameId].isVictory = TRUE;
-		copyGameStatusStructure(block, " ", games[gameId].board, GAMEOVER_WIN);
+		copyGameStatusStructure(block, "Congratulations! You have won the game!\n", games[gameId].board, GAMEOVER_WIN);
 		pthread_cond_broadcast(&games[gameId].cond);
 		pthread_mutex_unlock(&games[gameId].m);
 		return SOAP_OK;
@@ -341,7 +356,7 @@ int conecta3x3ns__insertChip (struct soap *soap, conecta3x3ns__tMessage playerNa
 		if(isBoardFull(games[gameId].board)){
 
 			games[gameId].state = gameEmpty;
-			copyGameStatusStructure(block, " ", games[gameId].board, GAMEOVER_DRAW);
+			copyGameStatusStructure(block, "Draw! None won the game!\n", games[gameId].board, GAMEOVER_DRAW);
 			pthread_cond_broadcast(&games[gameId].cond);
 			pthread_mutex_unlock(&games[gameId].m);
 			return SOAP_OK;			
@@ -349,7 +364,7 @@ int conecta3x3ns__insertChip (struct soap *soap, conecta3x3ns__tMessage playerNa
 		}
 		else{
 
-			copyGameStatusStructure(block, " ", games[gameId].board, TURN_WAIT);
+			copyGameStatusStructure(block, "Your rival is thinking... please, wait!\n", games[gameId].board, TURN_WAIT);
 			games[gameId].currentPlayer = calculateNextPlayer(turno);
 
 			printf("He insertado la ficha correctamente\n");

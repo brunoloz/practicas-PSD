@@ -105,27 +105,14 @@ int main(int argc, char **argv){
 
 			playerMove = gameStatus.code;
 
-			if(playerMove == TURN_MOVE){
-				printBoard(gameStatus.board, "Its your turn! Please move.");
+			if(playerMove != TURN_MOVE && playerMove != TURN_WAIT){
+
+				isFinished = TRUE;				
+
 			}
-			else if(playerMove == TURN_WAIT){
-				printBoard(gameStatus.board, "Your rival is thinking... please, wait!");
-			}
-			else if(playerMove == GAMEOVER_WIN){
-				isFinished = TRUE;
-				printBoard(gameStatus.board, "Congratulations! You have won the game!");
-			}
-			else if(playerMove == GAMEOVER_DRAW){
-				isFinished = TRUE;
-				printBoard(gameStatus.board, "Draw! None won the game!");
-			}
-			else if(playerMove == GAMEOVER_LOSE){
-				isFinished = TRUE;
-				printBoard(gameStatus.board, "Sorry, try again! You have lost the game!");
-			}
-			else{
-				isFinished = TRUE;
-			}
+
+			printBoard(gameStatus.board, gameStatus.msgStruct.msg);
+
 
 			while(playerMove == TURN_MOVE){
 
@@ -139,24 +126,11 @@ int main(int argc, char **argv){
 				playerMove = gameStatus.code;
 
 
-				if(playerMove == GAMEOVER_WIN){
+				if(playerMove == GAMEOVER_WIN || playerMove == GAMEOVER_DRAW || playerMove == GAMEOVER_LOSE){
 					isFinished = TRUE;
-					printBoard(gameStatus.board, "Congratulations! You have won the game!");
 				}
-				else if(playerMove == GAMEOVER_DRAW){
-					isFinished = TRUE;
-					printBoard(gameStatus.board, "Draw! None won the game!");
-				}
-				else if(playerMove == GAMEOVER_LOSE){
-					isFinished = TRUE;
-					printBoard(gameStatus.board, "Sorry, try again! You have lost the game!");
-				}
-				else if(playerMove == TURN_MOVE){
-					printBoard(gameStatus.board, "Its your turn! Please move.");
-				}
-				else if(playerMove == TURN_WAIT){
-					printBoard(gameStatus.board, "Your rival is thinking... please, wait!");
-				}
+
+				printBoard(gameStatus.board, gameStatus.msgStruct.msg);
 
 			}
 
