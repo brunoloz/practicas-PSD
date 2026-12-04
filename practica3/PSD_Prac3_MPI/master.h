@@ -10,4 +10,7 @@
 // Number of iterations between two possible cataclysms
 #define ITER_CATACLYSM 5
 
+void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, int distModeStatic, int grainSize, 
+                SDL_Window* window, SDL_Renderer* renderer, char* outputFile);
+
 
