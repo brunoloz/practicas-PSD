@@ -17,13 +17,12 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 
     initRandomWorld(currentWorld, worldWidth, worldHeight);
     printf("World initialized\n");
-    drawWorld(currentWorld, newWorld, renderer, 0, worldHeight - 1, worldWidth, worldHeight);
 
     SDL_SetRenderDrawColor(renderer, 0x00, 0x00, 0x00, 0x00);
     SDL_RenderClear(renderer);
-
+    drawWorld(newWorld, currentWorld, renderer, 0, worldHeight - 1, worldWidth, worldHeight);
     SDL_RenderPresent(renderer);
-    SDLUpdateWindowSurface(window);
+    SDL_UpdateWindowSurface(window);
 
     // Read event
     if (SDL_PollEvent(& event)) 
@@ -72,7 +71,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
         gettimeofday(&start, NULL);        
 
         int active_workers = 0;
-        for(int i = 0; < num_workers; i++){
+        for(int i = 0; i < num_workers; i++){
 
             if(workers[i].num_rows > 0){
 
@@ -83,7 +82,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
                 if(workers[i].init_row == 0)
                     top = currentWorld + (worldWidth * (worldHeight - 1));
                 else
-                    top = currentWorld + (worldWidth * (workers[i].init_row - 1))
+                    top = currentWorld + (worldWidth * (workers[i].init_row - 1));
                 
                 area = currentWorld + (worldWidth * workers[i].init_row);
 
@@ -102,27 +101,26 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
                 MPI_Send(bottom, worldWidth, MPI_UNSIGNED_SHORT, i+1, 4, MPI_COMM_WORLD);
 
                 active_workers++;
-
-            }
-
-            for(int i = 0; i < active_workers; i++){
-
-                int numRowsArea;
-                MPI_Recv(&numRowsArea, 1, MPI_INT, MPI_ANY_SOURCE, 0, MPI_COMM_WORLD, &status);
-                int initRow;
-                MPI_Recv(&initRow, 1, MPI_INT, status.MPI_SOURCE, 1, MPI_COMM_WORLD, &status);
-
-                unsigned short * result = newWorld + (worldWidth * initRow);
-                MPI_Recv(result, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, status.MPI_SOURCE, 2, MPI_COMM_WORLD, &status);
-
-                drawWorld(currentWorld, newWorld, renderer, initRow, initRow + numRowsArea - 1, worldWidth, worldHeight);
-
             }
 
         }
 
+        for(int i = 0; i < active_workers; i++){
+
+            int numRowsArea;
+            MPI_Recv(&numRowsArea, 1, MPI_INT, MPI_ANY_SOURCE, 0, MPI_COMM_WORLD, &status);
+            int initRow;
+            MPI_Recv(&initRow, 1, MPI_INT, status.MPI_SOURCE, 1, MPI_COMM_WORLD, &status);
+
+            unsigned short * result = newWorld + (worldWidth * initRow);
+            MPI_Recv(result, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, status.MPI_SOURCE, 2, MPI_COMM_WORLD, &status);
+
+            drawWorld(currentWorld, newWorld, renderer, initRow, initRow + numRowsArea - 1, worldWidth, worldHeight);
+
+        }        
+
         // Cataclismo
-        if((iter - last_cataclysm) > ITER_CATACLYSM) && (rand() % 100 < PROB_CATACLYSM)){
+        if(((iter - last_cataclysm) > ITER_CATACLYSM) && (rand() % 100 < PROB_CATACLYSM)){
 
             last_cataclysm = iter;
             int col = (worldWidth / 2);
@@ -136,7 +134,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 
             }
 
-            int row = (worldHeight / 2):
+            int row = (worldHeight / 2);
 
             for(int i = 0; i < worldWidth; i++){
                 tCoordinate aux_c;
@@ -155,24 +153,24 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 		printf ("%f seconds\n", (double) ((stop.tv_sec - start.tv_sec) * 1000000 + stop.tv_usec - start.tv_usec)/1000000.0);
 
         SDL_RenderPresent(renderer);
-        SDLUpdateWindowSurface(window);
+        SDL_UpdateWindowSurface(window);
 
         clearWorld(currentWorld, worldWidth, worldHeight);
 
         //Intercambiar punteros
         unsigned short * aux;
         aux = currentWorld;
-        currentWorld = nextWorld;
-        nextWorld = aux;
+        currentWorld = newWorld;
+        newWorld = aux;
 
         // Read event
         if (SDL_PollEvent(& event)) 
             if (event.type == SDL_QUIT) 
                 isquit = 1;			
         
-        if (!autoMode){
+        if (!autoMode && !isquit){
             printf ("Press Enter to continue...");
-            ch = getchar();
+            while((ch = getchar()) != '\n');
         }
 			
 

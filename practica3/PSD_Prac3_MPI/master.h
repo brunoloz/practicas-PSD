@@ -1,5 +1,6 @@
 #include "graph.h"
 #include "mpi.h"
+#include <sys/time.h>
 
 // Enables/Disables the log messages from the master process
 #define DEBUG_MASTER 0
