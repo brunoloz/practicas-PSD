@@ -1,8 +1,66 @@
 #include "worker.h"
 
-void updateCell(int worldWidth, tCoordinate *c, unsigned short * actual, unsigned short * next){
+void worker(int worldWidth){
 
-    int cell = getCellAtWorld(c, actual, worldWidth);
+    unsigned short * currentWorld;     
+    unsigned short * newWorld;
+
+    unsigned short* top;
+    unsigned short* area;
+    unsigned short* bottom;
+
+    while(1){
+
+        int numRowsArea;
+        MPI_Recv(&numRowsArea, 1, MPI_INT, 0, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+
+        if(numRowsArea == END_PROCESSING) break; 
+
+        currentWorld = (unsigned short *) malloc((numRowsArea + 2)* worldWidth * sizeof(unsigned short)); 
+        newWorld = (unsigned short *) malloc(numRowsArea * worldWidth * sizeof(unsigned short));        
+
+        int initRow;
+        MPI_Recv(&initRow, 1, MPI_INT, 0, 1, MPI_COMM_WORLD, MPI_STATUS_IGNORE);  
+
+        top = currentWorld;
+        area = currentWorld + worldWidth;
+        bottom = currentWorld + (numRowsArea + 1) * worldWidth;
+
+
+        MPI_Recv(top, worldWidth, MPI_UNSIGNED_SHORT, 0, 2, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+        MPI_Recv(area, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, 0, 3, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+        MPI_Recv(bottom, worldWidth, MPI_UNSIGNED_SHORT, 0, 4, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+
+        for(int i = 1; i <= numRowsArea; i++){
+            for(int j = 0 < worldWidht; j++){
+
+                tCoordinate c;
+                c.col = i;
+                c.row = j;
+
+                updateCell(worldWidth, &c, currentWorld, newWorld); 
+            }
+
+        }
+
+        //envío
+        MPI_Send(&numRowsArea, 1, MPI_INT, 0, 0, MPI_COMM_WORLD);
+        MPI_Send(&initRow, 1, MPI_INT, 0, 1, MPI_COMM_WORLD);
+        MPI_Send(&newWorld, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, 0, 2, MPI_COMM_WORLD);
+
+
+        free(currentWorld);
+        free(newWorld);
+
+
+    }
+
+
+}
+
+void updateCell(int worldWidth, tCoordinate *c, unsigned short * currentWorld, unsigned short * newWorld){
+
+    int cell = getCellAtWorld(c, currentWorld, worldWidth);
 
     //Comprobar vecinos
     tCoordinate destCell;
@@ -10,61 +68,61 @@ void updateCell(int worldWidth, tCoordinate *c, unsigned short * actual, unsigne
     int state;
 
     getCellUp(c, &destCell);
-    state = getCellAtWorld(&destCell, actual, worldWidth);
+    state = getCellAtWorld(&destCell, currentWorld, worldWidth);
     if(state == CELL_LIVE) nb_alive++;
 
     getCellDown(c, &destCell);
-    state = getCellAtWorld(&destCell, actual, worldWidth);
+    state = getCellAtWorld(&destCell, currentWorld, worldWidth);
     if(state == CELL_LIVE) nb_alive++;
 
     getCellLeft(c, worldWidth, &destCell);
-    state = getCellAtWorld(&destCell, actual, worldWidth);
+    state = getCellAtWorld(&destCell, currentWorld, worldWidth);
     if(state == CELL_LIVE) nb_alive++;
 
     getCellRight(c, worldWidth, &destCell);
-    state = getCellAtWorld(&destCell, actual, worldWidth);
+    state = getCellAtWorld(&destCell, currentWorld, worldWidth);
     if(state == CELL_LIVE) nb_alive++;
 
     tCoordinate aux;
 
     getCellLeft(c, worldWidth, &aux); //para calcular diagonales del lado izquierdo
     getCellUp(&aux, &destCell);
-    state = getCellAtWorld(&destCell, actual, worldWidth);
+    state = getCellAtWorld(&destCell, currentWorld, worldWidth);
     if(state == CELL_LIVE) nb_alive++;
     getCellDown(&aux, &destCell);
-    state = getCellAtWorld(&destCell, actual, worldWidth);
+    state = getCellAtWorld(&destCell, currentWorld, worldWidth);
     if(state == CELL_LIVE) nb_alive++;
 
-    getCellRight(c, worldWidth, &aux); //para calcular diagonales del lado derechoS
+    getCellRight(c, worldWidth, &aux); //para calcular diagonales del lado derecho
     getCellUp(&aux, &destCell);
-    state = getCellAtWorld(&destCell, actual, worldWidth);
+    state = getCellAtWorld(&destCell, currentWorld, worldWidth);
     if(state == CELL_LIVE) nb_alive++;
     getCellDown(&aux, &destCell);
-    state = getCellAtWorld(&destCell, actual, worldWidth);
+    state = getCellAtWorld(&destCell, currentWorld, worldWidth);
     if(state == CELL_LIVE) nb_alive++;   
 
 
     if(cell == CELL_EMPTY){
 
         if(nb_alive == 3)
-            next[((c->row - 1)*worldWidth)+c->col] = CELL_LIVE;
+            newWorld[((c->row - 1)*worldWidth)+c->col] = CELL_LIVE;
         else if (nb_alive == 0){
 
-            next[((c->row - 1)*worldWidth)+c->col] = CELL_EMPTY;
+            newWorld[((c->row - 1)*worldWidth)+c->col] = CELL_EMPTY;
             calculateLonelyCell();
 
         }
         else{
-            next[((c->row - 1)*worldWidth)+c->col] = CELL_EMPTY;
+            newWorld[((c->row - 1)*worldWidth)+c->col] = CELL_EMPTY;
         }
 
     }
     else if(cell == CELL_LIVE){
 
         if(nb_alive != 2 && nb_alive != 3)
-            next[((c->row - 1)*worldWidth)+c->col] = CELL_EMPTY;
+            newWorld[((c->row - 1)*worldWidth)+c->col] = CELL_EMPTY;
         else
-            next[((c->row - 1)*worldWidth)+c->col] = CELL_LIVE;
+            newWorld[((c->row - 1)*worldWidth)+c->col] = CELL_LIVE;
         
     }
 
