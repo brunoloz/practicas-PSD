@@ -141,6 +141,8 @@ int main(int argc, char* argv[]){
 			startTime = MPI_Wtime();
 			
 			// TODO: Invoke the master subprogram
+
+			master(worldWidth, worldHeight, totalIterations, autoMode, distModeStatic, grainSize, window, renderer, outputFile);
 			
 			
 			// Set timer
@@ -152,6 +154,7 @@ int main(int argc, char* argv[]){
 		// Workers
 		else
 			// TODO: Invoke the worker subprogram
+			worker(worldWidth);
 
     return 0;
 }

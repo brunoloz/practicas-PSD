@@ -32,11 +32,11 @@ void worker(int worldWidth){
         MPI_Recv(bottom, worldWidth, MPI_UNSIGNED_SHORT, 0, 4, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 
         for(int i = 1; i <= numRowsArea; i++){
-            for(int j = 0 < worldWidht; j++){
+            for(int j = 0; j < worldWidth; j++){
 
                 tCoordinate c;
-                c.col = i;
-                c.row = j;
+                c.col = j;
+                c.row = i;
 
                 updateCell(worldWidth, &c, currentWorld, newWorld); 
             }
@@ -46,15 +46,13 @@ void worker(int worldWidth){
         //envío
         MPI_Send(&numRowsArea, 1, MPI_INT, 0, 0, MPI_COMM_WORLD);
         MPI_Send(&initRow, 1, MPI_INT, 0, 1, MPI_COMM_WORLD);
-        MPI_Send(&newWorld, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, 0, 2, MPI_COMM_WORLD);
+        MPI_Send(newWorld, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, 0, 2, MPI_COMM_WORLD);
 
 
         free(currentWorld);
         free(newWorld);
 
-
     }
-
 
 }
 
