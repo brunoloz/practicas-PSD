@@ -2,6 +2,8 @@
 
 void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, int distModeStatic, int grainSize, SDL_Window* window, SDL_Renderer* renderer, char* outputFile){
 
+    MPI_Status status;
+
     // Create empty worlds
     unsigned short * currentWorld = (unsigned short*) malloc (worldWidth * worldHeight * sizeof (unsigned short));
 	unsigned short * newWorld = (unsigned short*) malloc (worldWidth * worldHeight * sizeof (unsigned short));
@@ -18,10 +20,8 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
     SDLUpdateWindowSurface(window);
 
     if(!autoMode){
-
         printf("Press Enter to continue...");
         while(getchar() != '\n');
-
     }
 
     int size;
@@ -74,7 +74,6 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
                 else
                     bottom = currentWorld + (worldWidth * (workers[i].init_row + workers[i].num_rows));
 
-                
                 int numRowsArea = workers[i].num_rows;
                 MPI_Send(&numRowsArea, 1, MPI_INT, i+1, 0, MPI_COMM_WORLD);
                 int initRow = workers[i].init_row;
@@ -88,8 +87,23 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 
             }
 
+            for(int i = 0; i < active_workers; i++){
+
+                int numRowsArea;
+                MPI_Recv(&numRowsArea, 1, MPI_INT, MPI_ANY_SOURCE, 0, MPI_COMM_WORLD, &status);
+                int initRow;
+                MPI_Recv(&initRow, 1, MPI_INT, status.MPI_SOURCE, 1, MPI_COMM_WORLD, &status);
+
+                unsigned short * result = newWorld + (worldWidth * initRow);
+                MPI_Recv(result, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, status.MPI_SOURCE, 2, MPI_COMM_WORLD, &status);
+
+                drawWorld(currentWorld, newWorld, renderer, initRow, initRow + numRowsArea - 1, worldWidth, worldHeight);
+
+            }
+
         }
 
+        clearWorld(currentWorld, worldWidth, worldHeight);
         gettimeofday(&stop, NULL);        
 
     }
