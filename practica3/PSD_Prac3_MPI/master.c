@@ -2,8 +2,97 @@
 
 void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, int distModeStatic, int grainSize, SDL_Window* window, SDL_Renderer* renderer, char* outputFile){
 
+    // Create empty worlds
+    unsigned short * currentWorld = (unsigned short*) malloc (worldWidth * worldHeight * sizeof (unsigned short));
+	unsigned short * newWorld = (unsigned short*) malloc (worldWidth * worldHeight * sizeof (unsigned short));
+	clearWorld (currentWorld, worldWidth, worldHeight);
+	clearWorld (newWorld, worldWidth, worldHeight);
 
+    initRandomWorld(currentWorld, worldWidth, worldHeight);
+    drawWorld(currentWorld, newWorld, renderer, 0, worldHeight - 1, worldWidth, worldHeight);
 
+    SDL_SetRenderDrawColor(renderer, 0x00, 0x00, 0x00, 0x00);
+    SDL_RenderClear(renderer);
+
+    SDL_RenderPresent(renderer);
+    SDLUpdateWindowSurface(window);
+
+    if(!autoMode){
+
+        printf("Press Enter to continue...");
+        while(getchar() != '\n');
+
+    }
+
+    int size;
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    int num_workers = size - 1;
+
+    tWorker * workers = (tWorker*) malloc(num_workers * sizeof(tWorker));
+
+    int n_filas = worldHeight / num_workers;
+    int resto = worldHeight % num_workers;
+
+    workers[0].init_row = 0;
+    workers[0].num_rows = n_filas;
+
+    for(int i = 1; i < num_workers; i++){
+        workers[i].init_row = workers[i-1].init_row + workers[i-1].num_rows;
+        if(i < num_workers - resto)
+            workers[i].num_rows = n_filas;
+        else
+            workers[i].num_rows = n_filas + 1; 
+    }
+
+    struct timeval start, stop;
+
+    for(int iter = 1; iter <= totalIterations; iter++){
+
+        gettimeofday(&start, NULL);        
+        SDL_SetRenderDrawColor(renderer, 0x00, 0x00, 0x00, 0x00);
+        SDL_RenderClear(renderer);
+
+        int active_workers = 0;
+        for(int i = 0; < num_workers; i++){
+
+            if(workers[i].num_rows > 0){
+
+                unsigned short* top;
+                unsigned short* area;
+                unsigned short* bottom;
+
+                if(workers[i].init_row == 0)
+                    top = currentWorld + (worldWidth * (worldHeight - 1));
+                else
+                    top = currentWorld + (worldWidth * (workers[i].init_row - 1))
+                
+                area = currentWorld + (worldWidth * workers[i].init_row);
+
+                if((workers[i].init_row + workers[i].num_rows - 1) == worldHeight - 1)
+                    bottom = currentWorld + (worldWidth * 0);
+                else
+                    bottom = currentWorld + (worldWidth * (workers[i].init_row + workers[i].num_rows));
+
+                
+                int numRowsArea = workers[i].num_rows;
+                MPI_Send(&numRowsArea, 1, MPI_INT, i+1, 0, MPI_COMM_WORLD);
+                int initRow = workers[i].init_row;
+                MPI_Send(&initRow, 1, MPI_INT, i+1, 1, MPI_COMM_WORLD);
+
+                MPI_Send(top, worldWidth, MPI_UNSIGNED_SHORT, i+1, 2, MPI_COMM_WORLD);
+                MPI_Send(area, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, i+1, 3, MPI_COMM_WORLD);
+                MPI_Send(bottom, worldWidth, MPI_UNSIGNED_SHORT, i+1, 4, MPI_COMM_WORLD);
+
+                active_workers++;
+
+            }
+
+        }
+
+        gettimeofday(&stop, NULL);        
+
+    }
 
 
 }
