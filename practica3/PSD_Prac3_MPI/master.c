@@ -46,6 +46,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
     }
 
     struct timeval start, stop;
+    int last_cataclysm = 0;
 
     for(int iter = 1; iter <= totalIterations; iter++){
 
@@ -102,6 +103,37 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
             }
 
         }
+
+        // Cataclismo
+        if((iter - last_cataclysm) > ITER_CATACLYSM) && (rand() % 100 < PROB_CATACLYSM)){
+
+            last_cataclysm = iter;
+            int col = (worldWidth / 2);
+
+            for(int i = 0; i < worldHeight; i++){
+                tCoordinate aux_c;
+                aux_c.col = col;
+                aux_c.row = i;
+                setCellAt(&aux_c, newWorld, worldWidth, CELL_EMPTY);
+                setCellAt(&aux_c, currentWorld, worldWidth, CELL_CATACLYSM);
+
+            }
+
+            int row = (worldHeight / 2):
+
+            for(int i = 0; i < worldWidth; i++){
+                tCoordinate aux_c;
+                aux_c.col = i;
+                aux_c.row = row;
+                setCellAt(&aux_c, newWorld, worldWidth, CELL_EMPTY);
+                setCellAt(&aux_c, currentWorld, worldWidth, CELL_CATACLYSM);
+
+            } 
+
+            drawWorld(currentWorld, newWorld, renderer, 0, worldHeight - 1, worldWidth, worldHeight);
+
+        }
+
 
         clearWorld(currentWorld, worldWidth, worldHeight);
         gettimeofday(&stop, NULL);        
