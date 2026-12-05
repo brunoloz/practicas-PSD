@@ -2,6 +2,11 @@
 
 void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, int distModeStatic, int grainSize, SDL_Window* window, SDL_Renderer* renderer, char* outputFile){
 
+	// User's input and events
+	char ch;
+	int isquit = 0;
+	SDL_Event event;
+
     MPI_Status status;
 
     // Create empty worlds
@@ -11,6 +16,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 	clearWorld (newWorld, worldWidth, worldHeight);
 
     initRandomWorld(currentWorld, worldWidth, worldHeight);
+    printf("World initialized\n");
     drawWorld(currentWorld, newWorld, renderer, 0, worldHeight - 1, worldWidth, worldHeight);
 
     SDL_SetRenderDrawColor(renderer, 0x00, 0x00, 0x00, 0x00);
@@ -19,9 +25,17 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
     SDL_RenderPresent(renderer);
     SDLUpdateWindowSurface(window);
 
+    // Read event
+    if (SDL_PollEvent(& event)) 
+        if (event.type == SDL_QUIT) 
+            isquit = 1;
+    
+    // Stop in iteration 0
+    printf ("Initial state of the world (iteration 0)\n");	    
+
     if(!autoMode){
         printf("Press Enter to continue...");
-        while(getchar() != '\n');
+        while((ch = getchar()) != '\n');
     }
 
     int size;
@@ -48,11 +62,14 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
     struct timeval start, stop;
     int last_cataclysm = 0;
 
-    for(int iter = 1; iter <= totalIterations; iter++){
+    for(int iter = 1; iter <= totalIterations && !isquit; iter++){
 
-        gettimeofday(&start, NULL);        
+		printf ("Processing iteration %d: ", iter);
+
         SDL_SetRenderDrawColor(renderer, 0x00, 0x00, 0x00, 0x00);
         SDL_RenderClear(renderer);
+
+        gettimeofday(&start, NULL);        
 
         int active_workers = 0;
         for(int i = 0; < num_workers; i++){
@@ -134,11 +151,45 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 
         }
 
+        gettimeofday(&stop, NULL);  
+		printf ("%f seconds\n", (double) ((stop.tv_sec - start.tv_sec) * 1000000 + stop.tv_usec - start.tv_usec)/1000000.0);
+
+        SDL_RenderPresent(renderer);
+        SDLUpdateWindowSurface(window);
 
         clearWorld(currentWorld, worldWidth, worldHeight);
-        gettimeofday(&stop, NULL);        
+
+        //Intercambiar punteros
+        unsigned short * aux;
+        aux = currentWorld;
+        currentWorld = nextWorld;
+        nextWorld = aux;
+
+        // Read event
+        if (SDL_PollEvent(& event)) 
+            if (event.type == SDL_QUIT) 
+                isquit = 1;			
+        
+        if (!autoMode){
+            printf ("Press Enter to continue...");
+            ch = getchar();
+        }
+			
 
     }
+
+    int numRowsArea = END_PROCESSING;
+
+    for(int i = 0; i < num_workers; i++){
+        MPI_Send(&numRowsArea, 1, MPI_INT, i+1, 0, MPI_COMM_WORLD);
+    }
+
+    if(outputFile != NULL)
+        saveImage(renderer, outputFile, worldWidth * CELL_SIZE, worldHeight * CELL_SIZE);
+
+    free(currentWorld);
+    free(newWorld);
+    free(workers);
 
 
 }
