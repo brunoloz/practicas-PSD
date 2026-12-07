@@ -42,21 +42,27 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 
     int num_workers = size - 1;
 
-    tWorker * workers = (tWorker*) malloc(num_workers * sizeof(tWorker));
+    tWorker * workers = NULL;
+    
+    if(distModeStatic){ //MODO ESTÁTICO - La cantidad de datos a procesar por cada worker se fija antes de enviarlos
 
-    int n_filas = worldHeight / num_workers;
-    int resto = worldHeight % num_workers;
+        workers = (tWorker*) malloc(num_workers * sizeof(tWorker));
 
-    workers[0].init_row = 0;
-    workers[0].num_rows = n_filas;
+        int n_filas = worldHeight / num_workers;
+        int resto = worldHeight % num_workers;
 
-    for(int i = 1; i < num_workers; i++){
-        workers[i].init_row = workers[i-1].init_row + workers[i-1].num_rows;
-        if(i < num_workers - resto)
-            workers[i].num_rows = n_filas;
-        else
-            workers[i].num_rows = n_filas + 1; 
+        workers[0].init_row = 0;
+        workers[0].num_rows = n_filas;
+
+        for(int i = 1; i < num_workers; i++){
+            workers[i].init_row = workers[i-1].init_row + workers[i-1].num_rows;
+            if(i < num_workers - resto)
+                workers[i].num_rows = n_filas;
+            else
+                workers[i].num_rows = n_filas + 1; 
+        }
     }
+
 
     struct timeval start, stop;
     int last_cataclysm = 0;
@@ -73,51 +79,59 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
         int active_workers = 0;
         for(int i = 0; i < num_workers; i++){
 
-            if(workers[i].num_rows > 0){
+            if(distModeStatic){
+                if(workers[i].num_rows > 0){
 
-                unsigned short* top;
-                unsigned short* area;
-                unsigned short* bottom;
+                    unsigned short* top;
+                    unsigned short* area;
+                    unsigned short* bottom;
 
-                if(workers[i].init_row == 0)
-                    top = currentWorld + (worldWidth * (worldHeight - 1));
-                else
-                    top = currentWorld + (worldWidth * (workers[i].init_row - 1));
+                    if(workers[i].init_row == 0)
+                        top = currentWorld + (worldWidth * (worldHeight - 1));
+                    else
+                        top = currentWorld + (worldWidth * (workers[i].init_row - 1));
+                    
+                    area = currentWorld + (worldWidth * workers[i].init_row);
+
+                    if((workers[i].init_row + workers[i].num_rows - 1) == worldHeight - 1)
+                        bottom = currentWorld + (worldWidth * 0);
+                    else
+                        bottom = currentWorld + (worldWidth * (workers[i].init_row + workers[i].num_rows));
+
+                    int numRowsArea = workers[i].num_rows;
+                    MPI_Send(&numRowsArea, 1, MPI_INT, i+1, 0, MPI_COMM_WORLD);
+                    int initRow = workers[i].init_row;
+                    MPI_Send(&initRow, 1, MPI_INT, i+1, 1, MPI_COMM_WORLD);
+
+                    MPI_Send(top, worldWidth, MPI_UNSIGNED_SHORT, i+1, 2, MPI_COMM_WORLD);
+                    MPI_Send(area, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, i+1, 3, MPI_COMM_WORLD);
+                    MPI_Send(bottom, worldWidth, MPI_UNSIGNED_SHORT, i+1, 4, MPI_COMM_WORLD);
+
+                    active_workers++;
+                } 
+
+                for(int i = 0; i < active_workers; i++){
+
+                    int numRowsArea;
+                    MPI_Recv(&numRowsArea, 1, MPI_INT, MPI_ANY_SOURCE, 0, MPI_COMM_WORLD, &status);
+                    int initRow;
+                    MPI_Recv(&initRow, 1, MPI_INT, status.MPI_SOURCE, 1, MPI_COMM_WORLD, &status);
+
+                    unsigned short * result = newWorld + (worldWidth * initRow);
+                    MPI_Recv(result, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, status.MPI_SOURCE, 2, MPI_COMM_WORLD, &status);
+
+                    drawWorld(currentWorld, newWorld, renderer, initRow, initRow + numRowsArea - 1, worldWidth, worldHeight);
+
+                } 
+            }
+            else{
+
                 
-                area = currentWorld + (worldWidth * workers[i].init_row);
-
-                if((workers[i].init_row + workers[i].num_rows - 1) == worldHeight - 1)
-                    bottom = currentWorld + (worldWidth * 0);
-                else
-                    bottom = currentWorld + (worldWidth * (workers[i].init_row + workers[i].num_rows));
-
-                int numRowsArea = workers[i].num_rows;
-                MPI_Send(&numRowsArea, 1, MPI_INT, i+1, 0, MPI_COMM_WORLD);
-                int initRow = workers[i].init_row;
-                MPI_Send(&initRow, 1, MPI_INT, i+1, 1, MPI_COMM_WORLD);
-
-                MPI_Send(top, worldWidth, MPI_UNSIGNED_SHORT, i+1, 2, MPI_COMM_WORLD);
-                MPI_Send(area, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, i+1, 3, MPI_COMM_WORLD);
-                MPI_Send(bottom, worldWidth, MPI_UNSIGNED_SHORT, i+1, 4, MPI_COMM_WORLD);
-
-                active_workers++;
             }
 
         }
 
-        for(int i = 0; i < active_workers; i++){
-
-            int numRowsArea;
-            MPI_Recv(&numRowsArea, 1, MPI_INT, MPI_ANY_SOURCE, 0, MPI_COMM_WORLD, &status);
-            int initRow;
-            MPI_Recv(&initRow, 1, MPI_INT, status.MPI_SOURCE, 1, MPI_COMM_WORLD, &status);
-
-            unsigned short * result = newWorld + (worldWidth * initRow);
-            MPI_Recv(result, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, status.MPI_SOURCE, 2, MPI_COMM_WORLD, &status);
-
-            drawWorld(currentWorld, newWorld, renderer, initRow, initRow + numRowsArea - 1, worldWidth, worldHeight);
-
-        }        
+       
 
         // Cataclismo
         if(((iter - last_cataclysm) > ITER_CATACLYSM) && (rand() % 100 < PROB_CATACLYSM)){

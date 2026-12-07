@@ -20,3 +20,4 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
                 SDL_Window* window, SDL_Renderer* renderer, char* outputFile);
 
 
+
