@@ -82,7 +82,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 
                     int initRow = workers[i].init_row;
                     int numRowsArea = workers[i].num_rows;
-                    send(worldWidth, worldHeight, &initRow, &numRowsArea, i+1, currentWorld);
+                    masterSend(worldWidth, worldHeight, &initRow, &numRowsArea, i+1, currentWorld);
                     active_workers++;     
 
                 }
@@ -91,7 +91,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
             for(int i = 0; i < active_workers; i++){
 
                 int numRowsArea, initRow;
-                recv(worldWidth, worldHeight, &initRow, &numRowsArea, newWorld);
+                masterRecv(worldWidth, worldHeight, &initRow, &numRowsArea, newWorld);
 
                 drawWorld(currentWorld, newWorld, renderer, initRow, initRow + numRowsArea - 1, worldWidth, worldHeight);
 
@@ -113,7 +113,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
                 else
                     numRowsArea = grainSize;
 
-                send(worldWidth, worldHeight, &initRow, &numRowsArea, i+1, currentWorld);
+                masterSend(worldWidth, worldHeight, &initRow, &numRowsArea, i+1, currentWorld);
 
                 nextRow = initRow + numRowsArea;
                 active_workers++;
@@ -125,7 +125,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 
                 int numRowsArea, initRow;
 
-                int destination = recv(worldWidth, worldHeight, &initRow, &numRowsArea, newWorld);
+                int destination = masterRecv(worldWidth, worldHeight, &initRow, &numRowsArea, newWorld);
 
                 drawWorld(currentWorld, newWorld, renderer, initRow, initRow + numRowsArea - 1, worldWidth, worldHeight);
 
@@ -140,7 +140,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
                     else
                         numRowsArea = grainSize;
 
-                    send(worldWidth, worldHeight, &initRow, &numRowsArea, destination, currentWorld);
+                    masterSend(worldWidth, worldHeight, &initRow, &numRowsArea, destination, currentWorld);
 
                     nextRow = initRow + numRowsArea;
                     active_workers++;                    
@@ -203,13 +203,13 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 
 }
 
-void send(int worldWidth, int worldHeight, int* initRow, int* numRowsArea, int dest, unsigned short* currentWorld){
+void masterSend(int worldWidth, int worldHeight, int* initRow, int* numRowsArea, int dest, unsigned short* currentWorld){
 
     unsigned short* top;
     unsigned short* area;
     unsigned short* bottom;
 
-    if(initRow == 0)
+    if(*initRow == 0)
         top = currentWorld + (worldWidth * (worldHeight - 1));
     else
         top = currentWorld + (worldWidth * (*initRow - 1));
@@ -231,12 +231,12 @@ void send(int worldWidth, int worldHeight, int* initRow, int* numRowsArea, int d
 
 }
 
-int recv(int worldWidth, int worldHeight, int* initRow, int* numRowsArea, unsigned short * newWorld){
+int masterRecv(int worldWidth, int worldHeight, int* initRow, int* numRowsArea, unsigned short * newWorld){
 
     MPI_Status status;
 
-    MPI_Recv(&numRowsArea, 1, MPI_INT, MPI_ANY_SOURCE, 0, MPI_COMM_WORLD, &status);
-    MPI_Recv(&initRow, 1, MPI_INT, status.MPI_SOURCE, 1, MPI_COMM_WORLD, &status);
+    MPI_Recv(numRowsArea, 1, MPI_INT, MPI_ANY_SOURCE, 0, MPI_COMM_WORLD, &status);
+    MPI_Recv(initRow, 1, MPI_INT, status.MPI_SOURCE, 1, MPI_COMM_WORLD, &status);
 
     unsigned short * result = newWorld + (worldWidth * (*initRow));
     MPI_Recv(result, worldWidth * (*numRowsArea), MPI_UNSIGNED_SHORT, status.MPI_SOURCE, 2, MPI_COMM_WORLD, &status);
