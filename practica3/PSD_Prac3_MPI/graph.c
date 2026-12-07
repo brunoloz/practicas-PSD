@@ -75,10 +75,20 @@ void saveImage (SDL_Renderer* renderer,
 				int screenWidth, 
 				int screenHeight){
 
-	const Uint32 format = SDL_PIXELFORMAT_RGB24;
+	//const Uint32 format = SDL_PIXELFORMAT_RGB24;
+	//	SDL_Surface *surface = SDL_CreateRGBSurfaceWithFormat(SDL_SWSURFACE, screenWidth, screenHeight, 24, format);
+	
+		#if SDL_BYTEORDER == SDL_BIG_ENDIAN
+			SDL_Surface *surface = SDL_CreateRGBSurface(0, screenWidth, screenHeight, 24, 0xff0000, 0x00ff00, 0x000ff, 0);	
+		#else
+			SDL_Surface *surface = SDL_CreateRGBSurface(0, screenWidth, screenHeight, 24, 0x0000ff, 0x00ff00, 0xff0000, 0);
+		#endif
 
-		SDL_Surface *surface = SDL_CreateRGBSurfaceWithFormat(SDL_SWSURFACE, screenWidth, screenHeight, 24, format);		
-		SDL_RenderReadPixels(renderer, NULL, format, surface->pixels, surface->pitch);
+		if(surface == NULL) {
+			printf("Error al crear la superficie SDL: %s\n", SDL_GetError());
+			return;
+		}
+		SDL_RenderReadPixels(renderer, NULL, surface->format->format, surface->pixels, surface->pitch);
 		SDL_LockSurface (surface);
 		SDL_SaveBMP(surface, fileName);		
 		SDL_UnlockSurface (surface);

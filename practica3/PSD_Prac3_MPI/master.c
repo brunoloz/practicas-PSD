@@ -122,6 +122,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
         // Cataclismo
         if(((iter - last_cataclysm) > ITER_CATACLYSM) && (rand() % 100 < PROB_CATACLYSM)){
 
+            printf("Se ha producido un cataclismo!\n");
             last_cataclysm = iter;
             int col = (worldWidth / 2);
 
@@ -182,8 +183,11 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
         MPI_Send(&numRowsArea, 1, MPI_INT, i+1, 0, MPI_COMM_WORLD);
     }
 
-    if(outputFile != NULL)
+
+    if(outputFile != NULL){
         saveImage(renderer, outputFile, worldWidth * CELL_SIZE, worldHeight * CELL_SIZE);
+        printf("Se ha guardado la imagen de la ultima iteracion en %s\n", outputFile);
+    }
 
     free(currentWorld);
     free(newWorld);
