@@ -19,5 +19,10 @@ typedef struct{
 void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, int distModeStatic, int grainSize, 
                 SDL_Window* window, SDL_Renderer* renderer, char* outputFile);
 
+void send(int worldWidth, int worldHeight, int* initRow, int* numRowsArea, int dest, unsigned short * currentWorld);
+
+int recv(int worldWidth, int worldHeight, int* initRow, int* numRowsArea, unsigned short* newWorld);
+
+void cataclysm(int worldWidth, int worldHeight, unsigned short* currentWorld, unsigned short* newWorld);
 
 
