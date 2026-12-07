@@ -75,11 +75,11 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
         SDL_RenderClear(renderer);
 
         gettimeofday(&start, NULL);        
+        if(distModeStatic){
 
-        int active_workers = 0;
-        for(int i = 0; i < num_workers; i++){
+            int active_workers = 0;
+            for(int i = 0; i < num_workers; i++){
 
-            if(distModeStatic){
                 if(workers[i].num_rows > 0){
 
                     unsigned short* top;
@@ -124,14 +124,109 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 
                 } 
             }
-            else{
+
+        }
+        else{
+
+            int nextRow = 0;
+            int active_workers = 0;
+
+            int i = 0;
+            while (i < num_workers && nextRow < worldHeight){
+
+                int numRowsArea;
+                int initRow = nextRow;
+                if(worldHeight - nextRow < grainSize)
+                    numRowsArea = worldHeight - nextRow;
+                else
+                    numRowsArea = grainSize;
+
+                unsigned short* top;
+                unsigned short* area;
+                unsigned short* bottom;
+
+                if(initRow == 0)
+                    top = currentWorld + (worldWidth * (worldHeight - 1));
+                else
+                    top = currentWorld + (worldWidth * (initRow - 1));
+                
+                area = currentWorld + (worldWidth * initRow);
+
+                if((initRow + numRowsArea - 1) == worldHeight - 1)
+                    bottom = currentWorld + (worldWidth * 0);
+                else
+                    bottom = currentWorld + (worldWidth * (initRow + numRowsArea));
 
                 
+                MPI_Send(&numRowsArea, 1, MPI_INT, i+1, 0, MPI_COMM_WORLD);
+                MPI_Send(&initRow, 1, MPI_INT, i+1, 1, MPI_COMM_WORLD);
+
+                MPI_Send(top, worldWidth, MPI_UNSIGNED_SHORT, i+1, 2, MPI_COMM_WORLD);
+                MPI_Send(area, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, i+1, 3, MPI_COMM_WORLD);
+                MPI_Send(bottom, worldWidth, MPI_UNSIGNED_SHORT, i+1, 4, MPI_COMM_WORLD);
+
+                nextRow = initRow + numRowsArea;
+                active_workers++;
+
+                i++;
+            }
+
+            while(active_workers > 0){
+
+                int numRowsArea;
+                int initRow;
+
+                MPI_Recv(&numRowsArea, 1, MPI_INT, MPI_ANY_SOURCE, 0, MPI_COMM_WORLD, &status);
+                MPI_Recv(&initRow, 1, MPI_INT, status.MPI_SOURCE, 1, MPI_COMM_WORLD, &status);
+
+                unsigned short * result = newWorld + (worldWidth * initRow);
+                MPI_Recv(result, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, status.MPI_SOURCE, 2, MPI_COMM_WORLD, &status);
+
+                drawWorld(currentWorld, newWorld, renderer, initRow, initRow + numRowsArea - 1, worldWidth, worldHeight);
+
+                active_workers--;
+
+                if(nextRow < worldHeight){ //si aún quedan filas del tablero por tratar
+
+                    initRow = nextRow;
+
+                    if(worldHeight - nextRow < grainSize)
+                        numRowsArea = worldHeight - nextRow;
+                    else
+                        numRowsArea = grainSize;
+
+                    unsigned short* top;
+                    unsigned short* area;
+                    unsigned short* bottom;
+
+                    if(initRow == 0)
+                        top = currentWorld + (worldWidth * (worldHeight - 1));
+                    else
+                        top = currentWorld + (worldWidth * (initRow - 1));
+                    
+                    area = currentWorld + (worldWidth * initRow);
+
+                    if((initRow + numRowsArea - 1) == worldHeight - 1)
+                        bottom = currentWorld + (worldWidth * 0);
+                    else
+                        bottom = currentWorld + (worldWidth * (initRow + numRowsArea));
+
+                    
+                    MPI_Send(&numRowsArea, 1, MPI_INT, i+1, 0, MPI_COMM_WORLD);
+                    MPI_Send(&initRow, 1, MPI_INT, i+1, 1, MPI_COMM_WORLD);
+
+                    MPI_Send(top, worldWidth, MPI_UNSIGNED_SHORT, i+1, 2, MPI_COMM_WORLD);
+                    MPI_Send(area, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, i+1, 3, MPI_COMM_WORLD);
+                    MPI_Send(bottom, worldWidth, MPI_UNSIGNED_SHORT, i+1, 4, MPI_COMM_WORLD);
+
+                    nextRow = initRow + numRowsArea;
+                    active_workers++;                    
+
+                }
+
             }
 
         }
-
-       
 
         // Cataclismo
         if(((iter - last_cataclysm) > ITER_CATACLYSM) && (rand() % 100 < PROB_CATACLYSM)){
