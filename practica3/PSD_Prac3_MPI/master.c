@@ -42,7 +42,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 
     tWorker * workers = NULL;
     
-    if(distModeStatic){ //MODO ESTÁTICO - La cantidad de datos a procesar por cada worker se fija antes de enviarlos
+    if(distModeStatic){ //En el modo estático la cantidad de datos a procesar por cada worker se fija antes de enviarlos
 
         workers = (tWorker*) malloc(num_workers * sizeof(tWorker));
 
@@ -59,6 +59,10 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
             else
                 workers[i].num_rows = n_filas + 1; 
         }
+
+        if(DEBUG_MASTER)
+            printf("Master: Se ha asignado el area de trabajo del tablero correspondiente a cada worker\n");
+
     }
 
 
@@ -156,8 +160,10 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 
             cataclysm(worldWidth, worldHeight, currentWorld, newWorld);
 
+            if(DEBUG_MASTER) 
+                printf("CATACLISMO!!!");
+
             drawWorld(currentWorld, newWorld, renderer, 0, worldHeight - 1, worldWidth, worldHeight);
-            printf("Se ha producido un cataclismo!\n");
 
         }
 
@@ -194,7 +200,8 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 
     if(outputFile != NULL){
         saveImage(renderer, outputFile, worldWidth * CELL_SIZE, worldHeight * CELL_SIZE);
-        printf("Se ha guardado la imagen de la ultima iteracion en %s\n", outputFile);
+        if(DEBUG_MASTER)
+            printf("Se ha guardado la imagen de la ultima iteracion en %s\n", outputFile);
     }
 
     free(currentWorld);

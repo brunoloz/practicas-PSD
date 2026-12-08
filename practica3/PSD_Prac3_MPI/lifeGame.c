@@ -148,6 +148,9 @@ int main(int argc, char* argv[]){
 			// Set timer
 			endTime = MPI_Wtime();
 			printf ("Total execution time:%f seconds\n", endTime-startTime);
+
+			// Game over
+			printf ("Game Over!!!\n");
 			
 		}
 		
@@ -155,6 +158,10 @@ int main(int argc, char* argv[]){
 		else
 			// TODO: Invoke the worker subprogram
 			worker(worldWidth);
+
+
+
+		MPI_Finalize();
 
     return 0;
 }

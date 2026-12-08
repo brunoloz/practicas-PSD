@@ -11,6 +11,9 @@ void worker(int worldWidth){
 
     while(1){
 
+        int rank;
+        MPI_Comm_rank( MPI_COMM_WORLD, &rank);
+
         int numRowsArea;
         MPI_Recv(&numRowsArea, 1, MPI_INT, 0, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 
@@ -31,6 +34,9 @@ void worker(int worldWidth){
         MPI_Recv(area, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, 0, 3, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
         MPI_Recv(bottom, worldWidth, MPI_UNSIGNED_SHORT, 0, 4, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 
+        if(DEBUG_WORKER)
+            printf("Worker %d: Mi area de trabajo en el tablero es [row (%d-%d)]\n", rank, initRow, initRow + numRowsArea -1);
+
         for(int i = 1; i <= numRowsArea; i++){
             for(int j = 0; j < worldWidth; j++){
 
@@ -48,6 +54,8 @@ void worker(int worldWidth){
         MPI_Send(&initRow, 1, MPI_INT, 0, 1, MPI_COMM_WORLD);
         MPI_Send(newWorld, worldWidth * numRowsArea, MPI_UNSIGNED_SHORT, 0, 2, MPI_COMM_WORLD);
 
+        if(DEBUG_WORKER)
+            printf("Worker %d: Actualizacion del tablero enviada\n", rank);
 
         free(currentWorld);
         free(newWorld);

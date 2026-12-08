@@ -15,7 +15,7 @@
 #define INITIAL_CELLS_PERCENTAGE 30
 
 // Cell size (in pixels)
-#define CELL_SIZE  15
+#define CELL_SIZE  1
 
 // States of the cells
 #define CELL_LIVE 1
