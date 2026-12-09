@@ -9,10 +9,10 @@ void worker(int worldWidth){
     unsigned short* area;
     unsigned short* bottom;
 
-    while(1){
+    int rank;
+    MPI_Comm_rank( MPI_COMM_WORLD, &rank);
 
-        int rank;
-        MPI_Comm_rank( MPI_COMM_WORLD, &rank);
+    while(1){
 
         int numRowsArea;
         MPI_Recv(&numRowsArea, 1, MPI_INT, 0, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
@@ -127,6 +127,12 @@ void updateCell(int worldWidth, tCoordinate *c, unsigned short * currentWorld, u
 
         if(nb_alive != 2 && nb_alive != 3)
             newWorld[((c->row - 1)*worldWidth)+c->col] = CELL_EMPTY;
+        else if (nb_alive == 0){
+
+            newWorld[((c->row - 1)*worldWidth)+c->col] = CELL_EMPTY;
+            calculateLonelyCell();
+
+        }
         else
             newWorld[((c->row - 1)*worldWidth)+c->col] = CELL_LIVE;
         
