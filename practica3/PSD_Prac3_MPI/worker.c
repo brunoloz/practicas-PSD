@@ -125,14 +125,15 @@ void updateCell(int worldWidth, tCoordinate *c, unsigned short * currentWorld, u
     }
     else if(cell == CELL_LIVE){
 
-        if(nb_alive != 2 && nb_alive != 3)
-            newWorld[((c->row - 1)*worldWidth)+c->col] = CELL_EMPTY;
-        else if (nb_alive == 0){
+
+        if (nb_alive == 0){
 
             newWorld[((c->row - 1)*worldWidth)+c->col] = CELL_EMPTY;
             calculateLonelyCell();
 
         }
+        else if(nb_alive != 2 && nb_alive != 3)
+            newWorld[((c->row - 1)*worldWidth)+c->col] = CELL_EMPTY;
         else
             newWorld[((c->row - 1)*worldWidth)+c->col] = CELL_LIVE;
         

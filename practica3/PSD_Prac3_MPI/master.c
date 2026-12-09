@@ -154,7 +154,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
         }
 
         // Cataclismo
-        if(((iter - last_cataclysm) > ITER_CATACLYSM) && (rand() % 100 < PROB_CATACLYSM)){
+        if(((iter - last_cataclysm) >= ITER_CATACLYSM) && (rand() % 100 < PROB_CATACLYSM)){
 
             last_cataclysm = iter;
 
