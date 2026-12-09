@@ -3,7 +3,7 @@
 #include <sys/time.h>
 
 // Enables/Disables the log messages from the master process
-#define DEBUG_MASTER 1
+#define DEBUG_MASTER 0
 
 // Probability that a cataclysm may occur [0-100] :(
 #define PROB_CATACLYSM 100
@@ -21,7 +21,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 
 void masterSend(int worldWidth, int worldHeight, int* initRow, int* numRowsArea, int dest, unsigned short * currentWorld);
 
-int masterRecv(int worldWidth, int worldHeight, int* initRow, int* numRowsArea, unsigned short* newWorld);
+int masterRecv(int worldWidth, int* initRow, int* numRowsArea, unsigned short* newWorld);
 
 void cataclysm(int worldWidth, int worldHeight, unsigned short* currentWorld, unsigned short* newWorld);
 

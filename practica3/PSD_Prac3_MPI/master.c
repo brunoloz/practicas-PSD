@@ -95,7 +95,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
             for(int i = 0; i < active_workers; i++){
 
                 int numRowsArea, initRow;
-                masterRecv(worldWidth, worldHeight, &initRow, &numRowsArea, newWorld);
+                masterRecv(worldWidth, &initRow, &numRowsArea, newWorld);
 
                 drawWorld(currentWorld, newWorld, renderer, initRow, initRow + numRowsArea - 1, worldWidth, worldHeight);
 
@@ -129,7 +129,7 @@ void master(int worldWidth, int worldHeight, int totalIterations, int autoMode, 
 
                 int numRowsArea, initRow;
 
-                int destination = masterRecv(worldWidth, worldHeight, &initRow, &numRowsArea, newWorld);
+                int destination = masterRecv(worldWidth, &initRow, &numRowsArea, newWorld);
 
                 drawWorld(currentWorld, newWorld, renderer, initRow, initRow + numRowsArea - 1, worldWidth, worldHeight);
 
@@ -238,7 +238,7 @@ void masterSend(int worldWidth, int worldHeight, int* initRow, int* numRowsArea,
 
 }
 
-int masterRecv(int worldWidth, int worldHeight, int* initRow, int* numRowsArea, unsigned short * newWorld){
+int masterRecv(int worldWidth, int* initRow, int* numRowsArea, unsigned short * newWorld){
 
     MPI_Status status;
 
